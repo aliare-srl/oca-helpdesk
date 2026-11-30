@@ -191,6 +191,7 @@ export class WhatsappDashboard extends Component {
             returnAiOpen: false,
             verifyUrl: "",
             verifyUsuario: "",
+            verifyNombre: "",
             verifyError: "",
             myUserId: this.userService.userId,
             isAdmin: false,
@@ -924,13 +925,21 @@ export class WhatsappDashboard extends Component {
     // "waiting_human") o que la tenga quien está validando ("isMine"); si la tiene otra persona, no se muestra.
     get canVerifyContact() {
         const c = this.selectedConversation;
-        return !!c && !!c.contact && !!c.contact.company && !c.contact.verified && (c.status === "waiting_human" || this.isMine);
+        return !!c && !!c.contact && !c.contact.verified && (c.status === "waiting_human" || this.isMine);
+    }
+
+    // Sin empresa asignada: se la identifica con URL, usuario y nombre (el servicio busca la empresa por la URL).
+    get verifyWithoutCompany() {
+        const c = this.selectedConversation;
+        return !!c && !!c.contact && !c.contact.company;
     }
 
     openVerifyModal() {
         this.state.verifyOpen = true;
         this.state.verifyUrl = "";
         this.state.verifyUsuario = "";
+        const contact = this.selectedConversation && this.selectedConversation.contact;
+        this.state.verifyNombre = this.verifyWithoutCompany && contact ? contact.profile_name || "" : "";
         this.state.verifyError = "";
     }
 
@@ -941,7 +950,13 @@ export class WhatsappDashboard extends Component {
     async submitVerify() {
         const url = this.state.verifyUrl.trim();
         const usuario = this.state.verifyUsuario.trim();
-        if (!url && !usuario) {
+        const nombre = this.state.verifyNombre.trim();
+        if (this.verifyWithoutCompany) {
+            if (!url || !usuario || !nombre) {
+                this.state.verifyError = "Indicá la URL de su sistema, el usuario con el que ingresa y su nombre.";
+                return;
+            }
+        } else if (!url && !usuario) {
             this.state.verifyError = "Indicá al menos la URL de su sistema o el usuario con el que ingresa.";
             return;
         }
@@ -949,7 +964,7 @@ export class WhatsappDashboard extends Component {
         this.state.actionPending = true;
         this.state.verifyError = "";
         try {
-            await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/verify_contact`, { url, usuario });
+            await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/verify_contact`, { url, usuario, nombre });
             this.state.verifyOpen = false;
             await this.loadConversations();
             if (this.state.selectedId) {

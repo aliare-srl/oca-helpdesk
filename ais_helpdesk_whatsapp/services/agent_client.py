@@ -173,11 +173,12 @@ def reopen(env, remote_id):
     return _action(env, remote_id, "reopen")
 
 
-def verify_contact(env, remote_id, url="", usuario=""):
+def verify_contact(env, remote_id, url="", usuario="", nombre=""):
     """Una persona valida a quien escribe aportando la URL de su sistema y/o el usuario con el que ingresa
     (alcanza con uno de los dos): completa esos datos en la empresa en Odoo, da de alta el contacto y la
-    conversación vuelve a la IA."""
-    return _action(env, remote_id, "verify_contact", url=url, usuario=usuario)
+    conversación vuelve a la IA. Si el contacto no tiene empresa asignada, hacen falta los tres datos (URL,
+    usuario y nombre) y el servicio busca la empresa por la URL."""
+    return _action(env, remote_id, "verify_contact", url=url, usuario=usuario, nombre=nombre)
 
 
 def return_to_ai(env, remote_id, resolved=False):

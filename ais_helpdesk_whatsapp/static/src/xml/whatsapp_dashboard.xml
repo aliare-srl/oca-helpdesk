@@ -199,8 +199,14 @@
                     </div>
                     <div t-if="canVerifyContact" class="o_ais_whatsapp_banner warn">
                         <div>
-                            <strong>Contacto sin validar</strong>
-                            <div t-esc="'Dijo ser de ' + selectedConversation.contact.company + ' pero no se pudo validar con la URL y el usuario. Si es de esa empresa, validalo para que el agente lo reconozca la próxima vez.'" />
+                            <t t-if="verifyWithoutCompany">
+                                <strong>Contacto sin identificar</strong>
+                                <div>No se pudo asociar a una empresa. Con la URL de su sistema, el usuario y su nombre se lo identifica, se lo valida y la conversación vuelve a la IA.</div>
+                            </t>
+                            <t t-else="">
+                                <strong>Contacto sin validar</strong>
+                                <div t-esc="'Dijo ser de ' + selectedConversation.contact.company + ' pero no se pudo validar con la URL y el usuario. Si es de esa empresa, validalo para que el agente lo reconozca la próxima vez.'" />
+                            </t>
                         </div>
                         <button type="button" class="o_ais_whatsapp_btn_primary" t-on-click="openVerifyModal" t-att-disabled="state.actionPending">
                             Validar contacto
@@ -480,7 +486,8 @@
                     <strong>Validar contacto</strong>
                     <button type="button" class="o_ais_whatsapp_btn_outline" t-on-click="closeVerifyModal">×</button>
                 </div>
-                <label>Pedile la URL de su sistema y/o el usuario con el que ingresa (alcanza con uno de los dos)</label>
+                <label t-if="verifyWithoutCompany">Pedile la URL de su sistema, el usuario con el que ingresa y su nombre (los tres son obligatorios)</label>
+                <label t-else="">Pedile la URL de su sistema y/o el usuario con el que ingresa (alcanza con uno de los dos)</label>
                 <input
                     type="text"
                     t-model="state.verifyUrl"
@@ -490,6 +497,12 @@
                     type="text"
                     t-model="state.verifyUsuario"
                     placeholder="Usuario con el que ingresa a Odoo"
+                />
+                <input
+                    t-if="verifyWithoutCompany"
+                    type="text"
+                    t-model="state.verifyNombre"
+                    placeholder="Nombre y apellido de quien escribe"
                 />
                 <div t-if="state.verifyError" class="o_ais_whatsapp_error" t-esc="state.verifyError" />
                 <div class="o_ais_whatsapp_modal_actions">

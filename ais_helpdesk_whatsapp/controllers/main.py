@@ -216,9 +216,9 @@ class WhatsappDashboardController(http.Controller):
         return result
 
     @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/verify_contact", type="json", auth="user")
-    def verify_contact(self, remote_id, url="", usuario=""):
+    def verify_contact(self, remote_id, url="", usuario="", nombre=""):
         _check_access()
-        return agent_client.verify_contact(request.env, remote_id, url=url, usuario=usuario)
+        return agent_client.verify_contact(request.env, remote_id, url=url, usuario=usuario, nombre=nombre)
 
     @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/return_to_ai", type="json", auth="user")
     def return_to_ai(self, remote_id, ticket_id=None, resolved=False):
