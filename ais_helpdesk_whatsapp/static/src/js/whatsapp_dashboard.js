@@ -160,6 +160,7 @@ export class WhatsappDashboard extends Component {
             messagesError: "",
             replyText: "",
             replyBackup: null,
+            replyTo: null,
             improving: false,
             sending: false,
             attachmentName: "",
@@ -509,6 +510,7 @@ export class WhatsappDashboard extends Component {
         this.state.delegateOpen = false;
         this.state.replyText = "";
         this.state.replyBackup = null;
+        this.state.replyTo = null;
         this.state.ticketInfo = null;
         this.state.panelQuery = "";
         await this.loadMessages();
@@ -681,6 +683,7 @@ export class WhatsappDashboard extends Component {
         if (!file) {
             return;
         }
+        this.state.replyTo = null; // la cita funciona solo en las respuestas de texto
         const isImage = (file.type || "").startsWith("image/");
         const limit = isImage ? MAX_IMAGE_BYTES : MAX_UPLOAD_BYTES;
         if (file.size > limit) {
@@ -753,9 +756,14 @@ export class WhatsappDashboard extends Component {
         this.state.sending = true;
         this.state.messagesError = "";
         try {
-            await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/reply`, { text: body });
+            const params = { text: body };
+            if (this.state.replyTo) {
+                params.reply_to_message_id = this.state.replyTo.id;
+            }
+            await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/reply`, params);
             this.state.replyText = "";
             this.state.replyBackup = null;
+            this.state.replyTo = null;
             await this.loadMessages();
         } catch (error) {
             this.state.messagesError = error.message || "No se pudo mandar la respuesta.";
@@ -792,6 +800,24 @@ export class WhatsappDashboard extends Component {
             this.state.replyText = this.state.replyBackup;
             this.state.replyBackup = null;
         }
+    }
+
+    // Responder citando un mensaje, como en WhatsApp: la barra sobre el cuadro muestra a quién se cita.
+    startReplyTo(message) {
+        this.state.replyTo = { id: message.id, sender: message.sender, preview: this.quotePreview(message) };
+    }
+
+    cancelReplyTo() {
+        this.state.replyTo = null;
+    }
+
+    quotePreview(message) {
+        const labels = { image: "📷 Imagen", video: "🎬 Video", audio: "🎤 Nota de voz", document: "📄 Documento", sticker: "Sticker" };
+        return (message.body || "").replace(/\s+/g, " ").trim().slice(0, 100) || labels[message.msg_type] || "";
+    }
+
+    quoteAuthor(sender) {
+        return this.senderLabel(sender, this.selectedConversation || {});
     }
 
     sendQuickReply(text) {

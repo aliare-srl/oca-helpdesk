@@ -428,6 +428,39 @@ $ais-avatar-color: #5A3852;
         line-height: 1;
         padding: 2px 6px;
     }
+    .o_ais_whatsapp_quote {
+        border-left: 3px solid #875A7B;
+        background: rgba(0, 0, 0, 0.05);
+        border-radius: 4px;
+        padding: 3px 8px;
+        margin-bottom: 5px;
+        font-size: 12px;
+        white-space: normal;
+        div { color: #5f6368; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 380px; }
+    }
+    .o_ais_whatsapp_reaction_emoji { font-size: 20px; }
+    .o_ais_whatsapp_reply_link {
+        border: 0;
+        background: transparent;
+        color: #875A7B;
+        font-size: 11px;
+        padding: 0 2px;
+        opacity: 0;
+        cursor: pointer;
+    }
+    .o_ais_whatsapp_message_row:hover .o_ais_whatsapp_reply_link { opacity: 1; }
+    .o_ais_whatsapp_replyto {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-left: 3px solid #875A7B;
+        background: rgba(135, 90, 123, 0.08);
+        border-radius: 4px;
+        padding: 4px 8px;
+        margin-bottom: 6px;
+        font-size: 12px;
+        div div { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
     .o_ais_whatsapp_sticker {
         width: 120px;
         height: 120px;

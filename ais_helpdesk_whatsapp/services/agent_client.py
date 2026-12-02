@@ -141,8 +141,10 @@ def _action(env, remote_id, name, **extra):
     return _request(env, "POST", f"/api/conversations/{remote_id}/{name}", json_body={**_actor(env), **extra})
 
 
-def reply(env, remote_id, text):
-    return _action(env, remote_id, "reply", text=text)
+def reply(env, remote_id, text, reply_to_message_id=None):
+    """Respuesta de texto. Con `reply_to_message_id` (el id de un mensaje de la conversación) sale citándolo."""
+    extra = {"reply_to_message_id": reply_to_message_id} if reply_to_message_id else {}
+    return _action(env, remote_id, "reply", text=text, **extra)
 
 
 MEDIA_TIMEOUT = 120

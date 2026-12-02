@@ -160,9 +160,9 @@ class WhatsappDashboardController(http.Controller):
         return request.make_response(content, headers=headers)
 
     @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/reply", type="json", auth="user")
-    def reply(self, remote_id, text):
+    def reply(self, remote_id, text, reply_to_message_id=None):
         _check_access()
-        return agent_client.reply(request.env, remote_id, text)
+        return agent_client.reply(request.env, remote_id, text, reply_to_message_id=reply_to_message_id)
 
     @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/improve", type="json", auth="user")
     def improve(self, remote_id, text=""):

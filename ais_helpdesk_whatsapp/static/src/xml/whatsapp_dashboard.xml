@@ -272,8 +272,20 @@
                         >
                             <span class="o_ais_whatsapp_sender_label" t-esc="senderLabel(message.sender, selectedConversation) + ' · ' + timeLabel(message.timestamp)" />
                             <div t-if="!message.has_media" t-attf-class="o_ais_whatsapp_bubble {{ senderClass(message.sender) }}">
-                                <div t-if="message.media_missing" class="o_ais_whatsapp_muted">📎 Adjunto no disponible (demasiado grande o vencido en WhatsApp)</div>
-                                <span t-raw="bodyHtml(message)" />
+                                <div t-if="message.reply_to" class="o_ais_whatsapp_quote">
+                                    <strong t-esc="quoteAuthor(message.reply_to.sender)" />
+                                    <div t-esc="message.reply_to.preview" />
+                                </div>
+                                <div t-if="message.media_missing" class="o_ais_whatsapp_muted">
+                                    <t t-if="message.msg_type === 'sticker'">Sticker no disponible (no se pudo guardar o venció en WhatsApp)</t>
+                                    <t t-else="">📎 Adjunto no disponible (demasiado grande o vencido en WhatsApp)</t>
+                                </div>
+                                <div t-elif="message.msg_type === 'sticker'" class="o_ais_whatsapp_muted">Sticker sin imagen disponible</div>
+                                <div t-elif="message.msg_type === 'reaction'" class="o_ais_whatsapp_reaction">
+                                    <span class="o_ais_whatsapp_reaction_emoji" t-esc="message.body" />
+                                    <span class="o_ais_whatsapp_muted"> reaccionó<t t-if="message.reply_to"> a ese mensaje</t></span>
+                                </div>
+                                <span t-else="" t-raw="bodyHtml(message)" />
                             </div>
                             <div t-else="" t-attf-class="o_ais_whatsapp_bubble {{ senderClass(message.sender) }} attachment">
                                 <a t-if="message.msg_type === 'image'" t-att-href="mediaUrl(message)" target="_blank" rel="noopener" title="Abrir en otra ventana">
@@ -293,6 +305,7 @@
                                 </div>
                                 <span t-if="message.body" t-raw="bodyHtml(message)" />
                             </div>
+                            <button t-if="canWrite and message.can_reply" type="button" class="o_ais_whatsapp_reply_link" title="Responder citando este mensaje" t-on-click="() => this.startReplyTo(message)">↩ Responder</button>
                             <span t-if="message.delivery_status" t-attf-class="o_ais_whatsapp_delivery {{ message.delivery_status }}" t-esc="deliveryLabel(message)" />
                         </div>
                     </div>
@@ -315,6 +328,13 @@
                         <div t-if="state.attachmentName" class="o_ais_whatsapp_attach_chip">
                             <span>📎 <t t-esc="state.attachmentName" /> (<t t-esc="state.attachmentSize" />)</span>
                             <button type="button" class="o_ais_whatsapp_attach_remove" title="Quitar el archivo" t-on-click="clearAttachment" t-att-disabled="state.sending">✕</button>
+                        </div>
+                        <div t-if="state.replyTo" class="o_ais_whatsapp_replyto">
+                            <div>
+                                <strong t-esc="quoteAuthor(state.replyTo.sender)" />
+                                <div class="o_ais_whatsapp_muted" t-esc="state.replyTo.preview" />
+                            </div>
+                            <button type="button" class="o_ais_whatsapp_attach_remove" title="Quitar la cita" t-on-click="cancelReplyTo" t-att-disabled="state.sending">✕</button>
                         </div>
                         <div class="o_ais_whatsapp_replyrow">
                             <input type="file" class="d-none" t-ref="fileInput" t-att-accept="attachAccept" t-on-change="onFileSelected" />
