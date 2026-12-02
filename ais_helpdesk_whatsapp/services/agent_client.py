@@ -173,6 +173,12 @@ def reopen(env, remote_id):
     return _action(env, remote_id, "reopen")
 
 
+def improve(env, remote_id, text):
+    """Reescribe con mejores expresiones el borrador de quien atiende, sin perder el hilo de la conversación.
+    No manda nada al cliente: devuelve {"text": ...} para que la persona lo revise y lo envíe."""
+    return _action(env, remote_id, "improve", text=text)
+
+
 def verify_contact(env, remote_id, url="", usuario="", nombre=""):
     """Una persona valida a quien escribe aportando la URL de su sistema y/o el usuario con el que ingresa
     (alcanza con uno de los dos): completa esos datos en la empresa en Odoo, da de alta el contacto y la

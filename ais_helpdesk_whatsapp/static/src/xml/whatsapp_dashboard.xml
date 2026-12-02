@@ -329,8 +329,23 @@
                                 t-att-placeholder="state.attachmentName ? 'Pie del archivo (opcional)...' : 'Escribí tu respuesta...'"
                                 t-model="state.replyText"
                                 t-on-keydown="onReplyKeydown"
-                                t-att-disabled="state.sending"
+                                t-att-disabled="state.sending or state.improving"
                             />
+                            <button
+                                t-if="state.replyBackup !== null"
+                                type="button"
+                                class="o_ais_whatsapp_btn_outline"
+                                title="Volver al texto que habías escrito"
+                                t-on-click="undoImprove"
+                                t-att-disabled="state.sending or state.improving"
+                            >Deshacer</button>
+                            <button
+                                type="button"
+                                class="o_ais_whatsapp_btn_outline"
+                                title="Mejora la redacción con mejores expresiones, sin perder el hilo. No lo envía: lo revisás y lo mandás vos"
+                                t-on-click="improveReply"
+                                t-att-disabled="state.sending or state.improving or !state.replyText.trim()"
+                            ><t t-if="state.improving">Mejorando…</t><t t-else="">✨ Mejorar redacción</t></button>
                             <button
                                 type="button"
                                 class="o_ais_whatsapp_btn_primary"

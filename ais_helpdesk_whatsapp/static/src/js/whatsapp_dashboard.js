@@ -159,6 +159,8 @@ export class WhatsappDashboard extends Component {
             messagesLoading: false,
             messagesError: "",
             replyText: "",
+            replyBackup: null,
+            improving: false,
             sending: false,
             attachmentName: "",
             attachmentSize: "",
@@ -506,6 +508,7 @@ export class WhatsappDashboard extends Component {
         this.state.selectedId = id;
         this.state.delegateOpen = false;
         this.state.replyText = "";
+        this.state.replyBackup = null;
         this.state.ticketInfo = null;
         this.state.panelQuery = "";
         await this.loadMessages();
@@ -752,11 +755,42 @@ export class WhatsappDashboard extends Component {
         try {
             await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/reply`, { text: body });
             this.state.replyText = "";
+            this.state.replyBackup = null;
             await this.loadMessages();
         } catch (error) {
             this.state.messagesError = error.message || "No se pudo mandar la respuesta.";
         } finally {
             this.state.sending = false;
+        }
+    }
+
+    // Pide a la IA que reescriba el borrador con mejores expresiones sin perder el hilo. No lo envía: lo deja en el
+    // cuadro para revisarlo, y guarda el texto original por si se quiere volver atrás.
+    async improveReply() {
+        const original = this.state.replyText;
+        const id = this.state.selectedId;
+        if (!original.trim() || !id || this.state.improving || this.state.sending) {
+            return;
+        }
+        this.state.improving = true;
+        this.state.messagesError = "";
+        try {
+            const result = await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/improve`, { text: original });
+            if (this.state.selectedId === id && result && result.text) {
+                this.state.replyBackup = original;
+                this.state.replyText = result.text;
+            }
+        } catch (error) {
+            this.state.messagesError = error.message || "No se pudo mejorar el texto.";
+        } finally {
+            this.state.improving = false;
+        }
+    }
+
+    undoImprove() {
+        if (this.state.replyBackup !== null) {
+            this.state.replyText = this.state.replyBackup;
+            this.state.replyBackup = null;
         }
     }
 

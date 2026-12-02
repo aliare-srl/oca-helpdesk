@@ -164,6 +164,11 @@ class WhatsappDashboardController(http.Controller):
         _check_access()
         return agent_client.reply(request.env, remote_id, text)
 
+    @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/improve", type="json", auth="user")
+    def improve(self, remote_id, text=""):
+        _check_access()
+        return agent_client.improve(request.env, remote_id, text)
+
     @http.route("/ais_helpdesk_whatsapp/status", type="json", auth="user")
     def status(self):
         """Problemas del servicio del agente (WhatsApp sin pago o con el token vencido, IA sin crédito...)."""
