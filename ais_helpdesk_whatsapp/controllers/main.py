@@ -230,9 +230,16 @@ class WhatsappDashboardController(http.Controller):
         return result
 
     @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/verify_contact", type="json", auth="user")
-    def verify_contact(self, remote_id, url="", usuario="", nombre=""):
+    def verify_contact(self, remote_id, company_id=None, nombre=""):
         _check_access()
-        return agent_client.verify_contact(request.env, remote_id, url=url, usuario=usuario, nombre=nombre)
+        return agent_client.verify_contact(request.env, remote_id, company_id=company_id, nombre=nombre)
+
+    @http.route("/ais_helpdesk_whatsapp/companies", type="json", auth="user")
+    def companies(self):
+        """Empresas de Odoo (las del servicio) para elegir a cuál pertenece quien escribe."""
+        _check_access()
+        companies, error = agent_client.get_companies(request.env)
+        return {"companies": companies, "error": error}
 
     @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/return_to_ai", type="json", auth="user")
     def return_to_ai(self, remote_id, ticket_id=None, resolved=False):

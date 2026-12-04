@@ -192,10 +192,12 @@ export class WhatsappDashboard extends Component {
             closeError: "",
             verifyOpen: false,
             returnAiOpen: false,
-            verifyUrl: "",
-            verifyUsuario: "",
+            verifyCompanyId: "",
+            verifyCompanyQuery: "",
+            verifyCompanies: [],
             verifyNombre: "",
             verifyError: "",
+            verifyDone: "",
             myUserId: this.userService.userId,
             isAdmin: false,
             team: [],
@@ -983,52 +985,99 @@ export class WhatsappDashboard extends Component {
 
     // No hace falta tomar la conversación para validar: alcanza con que esté esperando a una persona (sin tomar,
     // "waiting_human") o que la tenga quien está validando ("isMine"); si la tiene otra persona, no se muestra.
+    // Una conversación cerrada sin ticket también se puede identificar: así se registra lo que el cliente consultó.
     get canVerifyContact() {
         const c = this.selectedConversation;
-        return !!c && !!c.contact && !c.contact.verified && (c.status === "waiting_human" || this.isMine);
+        if (!c || !c.contact || c.contact.verified) {
+            return false;
+        }
+        if (c.status === "closed") {
+            return !c.helpdesk_ticket_id;
+        }
+        return c.status === "waiting_human" || this.isMine;
     }
 
-    // Sin empresa asignada: se la identifica con URL, usuario y nombre (el servicio busca la empresa por la URL).
+    get verifyIsClosed() {
+        const c = this.selectedConversation;
+        return !!c && c.status === "closed";
+    }
+
+    // Sin empresa asignada: no se pudo asociar a ninguna. Con empresa: el cliente la dijo pero no se pudo validar.
     get verifyWithoutCompany() {
         const c = this.selectedConversation;
         return !!c && !!c.contact && !c.contact.company;
     }
 
-    openVerifyModal() {
+    // Empresas que coinciden con lo escrito en el buscador (sin importar mayúsculas ni tildes).
+    get verifyCompanyOptions() {
+        const normalize = (text) =>
+            (text || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+        const query = normalize(this.state.verifyCompanyQuery.trim());
+        const all = this.state.verifyCompanies;
+        return query ? all.filter((company) => normalize(company.name).includes(query)) : all;
+    }
+
+    async openVerifyModal() {
         this.state.verifyOpen = true;
-        this.state.verifyUrl = "";
-        this.state.verifyUsuario = "";
+        this.state.verifyDone = "";
+        this.state.verifyCompanyId = "";
+        this.state.verifyCompanyQuery = "";
         const contact = this.selectedConversation && this.selectedConversation.contact;
-        this.state.verifyNombre = this.verifyWithoutCompany && contact ? contact.profile_name || "" : "";
+        this.state.verifyNombre = (contact && contact.pending_partner_name) || "";
         this.state.verifyError = "";
+        try {
+            const result = await this.rpc("/ais_helpdesk_whatsapp/companies", {});
+            this.state.verifyCompanies = result.companies || [];
+            if (result.error) {
+                this.state.verifyError = result.error;
+            } else if (contact && contact.company) {
+                // El cliente dijo de qué empresa era: se deja elegida si está en la lista.
+                const said = this.state.verifyCompanies.find((company) => company.name === contact.company);
+                this.state.verifyCompanyId = said ? String(said.id) : "";
+            }
+        } catch (error) {
+            this.state.verifyCompanies = [];
+            this.state.verifyError = error.message || "No se pudo cargar la lista de empresas.";
+        }
     }
 
     closeVerifyModal() {
         this.state.verifyOpen = false;
+        this.state.verifyDone = "";
     }
 
     async submitVerify() {
-        const url = this.state.verifyUrl.trim();
-        const usuario = this.state.verifyUsuario.trim();
         const nombre = this.state.verifyNombre.trim();
-        if (this.verifyWithoutCompany) {
-            if (!url || !usuario || !nombre) {
-                this.state.verifyError = "Indicá la URL de su sistema, el usuario con el que ingresa y su nombre.";
-                return;
-            }
-        } else if (!url && !usuario) {
-            this.state.verifyError = "Indicá al menos la URL de su sistema o el usuario con el que ingresa.";
+        if (!this.state.verifyCompanyId) {
+            this.state.verifyError = "Elegí la empresa de la lista.";
+            return;
+        }
+        if (nombre.split(/\s+/).filter(Boolean).length < 2) {
+            this.state.verifyError = "Escribí el nombre completo del cliente (nombre y apellido).";
             return;
         }
         const id = this.state.selectedId;
         this.state.actionPending = true;
         this.state.verifyError = "";
         try {
-            await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/verify_contact`, { url, usuario, nombre });
-            this.state.verifyOpen = false;
+            const result = await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/verify_contact`, {
+                company_id: parseInt(this.state.verifyCompanyId, 10),
+                nombre,
+            });
             await this.loadConversations();
             if (this.state.selectedId) {
                 await this.loadMessages();
+            }
+            if (result && result.closed) {
+                // Cerrada: no vuelve a la IA. Se le avisa a la persona qué pasó con el ticket.
+                this.state.verifyDone = result.ticket_created
+                    ? "Cliente identificado. Se creó el ticket de esta conversación y quedó resuelto."
+                    : "Cliente identificado. La conversación no tenía una consulta para registrar, así que no se creó ticket.";
+            } else {
+                this.state.verifyOpen = false;
             }
         } catch (error) {
             this.state.verifyError = error.message || "No se pudo validar el contacto.";

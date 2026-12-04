@@ -181,12 +181,20 @@ def improve(env, remote_id, text):
     return _action(env, remote_id, "improve", text=text)
 
 
-def verify_contact(env, remote_id, url="", usuario="", nombre=""):
-    """Una persona valida a quien escribe aportando la URL de su sistema y/o el usuario con el que ingresa
-    (alcanza con uno de los dos): completa esos datos en la empresa en Odoo, da de alta el contacto y la
-    conversación vuelve a la IA. Si el contacto no tiene empresa asignada, hacen falta los tres datos (URL,
-    usuario y nombre) y el servicio busca la empresa por la URL."""
-    return _action(env, remote_id, "verify_contact", url=url, usuario=usuario, nombre=nombre)
+def verify_contact(env, remote_id, company_id=None, nombre=""):
+    """Una persona identifica a quien escribe eligiendo su empresa de la lista y escribiendo su nombre completo: el
+    servicio da de alta el contacto en esa empresa y lo valida. Una conversación abierta vuelve a la IA; una cerrada
+    sigue cerrada y, si tiene contenido, se crea su ticket ya resuelto (responde `closed` y `ticket_created`)."""
+    return _action(env, remote_id, "verify_contact", company_id=company_id, nombre=nombre)
+
+
+def get_companies(env):
+    """(empresas, error): las empresas de Odoo para elegir a cuál pertenece quien escribe. Si el servicio no
+    responde devuelve una lista vacía y el motivo."""
+    try:
+        return _request(env, "GET", "/api/companies", timeout=15).get("companies", []), None
+    except UserError as exc:
+        return [], str(exc.args[0]) if exc.args else str(exc)
 
 
 def return_to_ai(env, remote_id, resolved=False):

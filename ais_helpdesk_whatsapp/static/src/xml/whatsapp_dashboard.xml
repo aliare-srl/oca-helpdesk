@@ -201,15 +201,16 @@
                         <div>
                             <t t-if="verifyWithoutCompany">
                                 <strong>Contacto sin identificar</strong>
-                                <div>No se pudo asociar a una empresa. Con la URL de su sistema, el usuario y su nombre se lo identifica, se lo valida y la conversación vuelve a la IA.</div>
+                                <div t-if="verifyIsClosed">Esta conversación se cerró sin identificar al cliente. Elegí su empresa y escribí su nombre completo: si consultó algo, se crea el ticket ya resuelto.</div>
+                                <div t-else="">No se pudo asociar a una empresa. Elegí su empresa de la lista y escribí su nombre completo: se lo valida y la conversación vuelve a la IA.</div>
                             </t>
                             <t t-else="">
                                 <strong>Contacto sin validar</strong>
-                                <div t-esc="'Dijo ser de ' + selectedConversation.contact.company + ' pero no se pudo validar con la URL y el usuario. Si es de esa empresa, validalo para que el agente lo reconozca la próxima vez.'" />
+                                <div t-esc="'Dijo ser de ' + selectedConversation.contact.company + ' pero no se pudo validar. Si es de esa empresa, elegila de la lista y escribí su nombre completo para que el agente lo reconozca la próxima vez.'" />
                             </t>
                         </div>
                         <button type="button" class="o_ais_whatsapp_btn_primary" t-on-click="openVerifyModal" t-att-disabled="state.actionPending">
-                            Validar contacto
+                            <t t-esc="verifyIsClosed ? 'Identificar cliente' : 'Validar contacto'" />
                         </button>
                     </div>
                     <div t-if="incomingDelegation" class="o_ais_whatsapp_banner info">
@@ -518,34 +519,42 @@
         <div t-if="state.verifyOpen" class="o_ais_whatsapp_modal_backdrop" t-on-click="closeVerifyModal">
             <div class="o_ais_whatsapp_modal" t-on-click.stop="">
                 <div class="o_ais_whatsapp_modal_header">
-                    <strong>Validar contacto</strong>
+                    <strong t-esc="verifyIsClosed ? 'Identificar cliente' : 'Validar contacto'" />
                     <button type="button" class="o_ais_whatsapp_btn_outline" t-on-click="closeVerifyModal">×</button>
                 </div>
-                <label t-if="verifyWithoutCompany">Pedile la URL de su sistema, el usuario con el que ingresa y su nombre (los tres son obligatorios)</label>
-                <label t-else="">Pedile la URL de su sistema y/o el usuario con el que ingresa (alcanza con uno de los dos)</label>
-                <input
-                    type="text"
-                    t-model="state.verifyUrl"
-                    placeholder="URL del sistema, ej. tuempresa.aliare.com.ar"
-                />
-                <input
-                    type="text"
-                    t-model="state.verifyUsuario"
-                    placeholder="Usuario con el que ingresa a Odoo"
-                />
-                <input
-                    t-if="verifyWithoutCompany"
-                    type="text"
-                    t-model="state.verifyNombre"
-                    placeholder="Nombre y apellido de quien escribe"
-                />
-                <div t-if="state.verifyError" class="o_ais_whatsapp_error" t-esc="state.verifyError" />
-                <div class="o_ais_whatsapp_modal_actions">
-                    <button type="button" class="o_ais_whatsapp_btn_outline" t-on-click="closeVerifyModal">Cancelar</button>
-                    <button type="button" class="o_ais_whatsapp_btn_primary" t-on-click="submitVerify" t-att-disabled="state.actionPending">
-                        Validar y devolver a la IA
-                    </button>
-                </div>
+                <t t-if="state.verifyDone">
+                    <div class="o_ais_whatsapp_banner info" t-esc="state.verifyDone" />
+                    <div class="o_ais_whatsapp_modal_actions">
+                        <button type="button" class="o_ais_whatsapp_btn_primary" t-on-click="closeVerifyModal">Aceptar</button>
+                    </div>
+                </t>
+                <t t-else="">
+                    <label>Empresa del cliente</label>
+                    <input
+                        type="text"
+                        t-model="state.verifyCompanyQuery"
+                        placeholder="Buscar empresa por nombre"
+                    />
+                    <select t-model="state.verifyCompanyId">
+                        <option value="">Elegí la empresa…</option>
+                        <t t-foreach="verifyCompanyOptions" t-as="company" t-key="company.id">
+                            <option t-att-value="company.id" t-esc="company.name" />
+                        </t>
+                    </select>
+                    <label>Nombre completo del cliente</label>
+                    <input
+                        type="text"
+                        t-model="state.verifyNombre"
+                        placeholder="Nombre y apellido de quien escribe"
+                    />
+                    <div t-if="state.verifyError" class="o_ais_whatsapp_error" t-esc="state.verifyError" />
+                    <div class="o_ais_whatsapp_modal_actions">
+                        <button type="button" class="o_ais_whatsapp_btn_outline" t-on-click="closeVerifyModal">Cancelar</button>
+                        <button type="button" class="o_ais_whatsapp_btn_primary" t-on-click="submitVerify" t-att-disabled="state.actionPending">
+                            <t t-esc="verifyIsClosed ? 'Identificar' : 'Validar y devolver a la IA'" />
+                        </button>
+                    </div>
+                </t>
             </div>
         </div>
 
