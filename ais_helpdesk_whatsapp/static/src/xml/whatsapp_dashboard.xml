@@ -263,15 +263,15 @@
                         </t>
                     </div>
 
+                    <div t-if="state.historyRemaining > 0 or state.historyError" class="o_ais_whatsapp_history_more">
+                        <button t-if="state.historyRemaining > 0" type="button" class="o_ais_whatsapp_btn_outline" t-on-click="loadMoreHistory" t-att-disabled="state.historyLoading">
+                            <t t-if="state.historyLoading">Cargando…</t>
+                            <t t-elif="state.history.length" t-esc="'Cargar más conversaciones anteriores (' + state.historyRemaining + ' más)'" />
+                            <t t-else="" t-esc="'Ver conversaciones anteriores de este número (' + state.historyRemaining + ')'" />
+                        </button>
+                        <div t-if="state.historyError" class="o_ais_whatsapp_error" t-esc="state.historyError" />
+                    </div>
                     <div class="o_ais_whatsapp_messages" t-ref="messages">
-                        <div t-if="state.historyRemaining > 0 or state.historyError" class="o_ais_whatsapp_history_more">
-                            <button t-if="state.historyRemaining > 0" type="button" class="o_ais_whatsapp_btn_outline" t-on-click="loadMoreHistory" t-att-disabled="state.historyLoading">
-                                <t t-if="state.historyLoading">Cargando…</t>
-                                <t t-elif="state.history.length" t-esc="'Cargar más conversaciones anteriores (' + state.historyRemaining + ' más)'" />
-                                <t t-else="" t-esc="'Ver conversaciones anteriores de este número (' + state.historyRemaining + ')'" />
-                            </button>
-                            <div t-if="state.historyError" class="o_ais_whatsapp_error" t-esc="state.historyError" />
-                        </div>
                         <div t-if="state.messagesLoading" class="o_ais_whatsapp_muted">Cargando mensajes...</div>
                         <t t-foreach="timeline" t-as="message" t-key="message.key">
                         <div t-if="message.separator" t-attf-class="o_ais_whatsapp_history_sep {{ message.current ? 'current' : '' }}">

@@ -451,7 +451,7 @@ $ais-avatar-color: #5A3852;
     .o_ais_whatsapp_message_row:hover .o_ais_whatsapp_reply_link { opacity: 1; }
     // Conversaciones anteriores del mismo número: se ven atenuadas, solo para mirar.
     .o_ais_whatsapp_message_row.historic { opacity: 0.6; }
-    .o_ais_whatsapp_history_more { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; }
+    .o_ais_whatsapp_history_more { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid $ais-border-strong; flex: 0 0 auto; }
     .o_ais_whatsapp_history_sep {
         display: flex;
         flex-wrap: wrap;
