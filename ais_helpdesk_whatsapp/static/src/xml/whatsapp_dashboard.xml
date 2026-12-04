@@ -270,7 +270,7 @@
                             t-key="message.id"
                             t-attf-class="o_ais_whatsapp_message_row {{ senderClass(message.sender) }}"
                         >
-                            <span class="o_ais_whatsapp_sender_label" t-esc="senderLabel(message.sender, selectedConversation) + ' · ' + timeLabel(message.timestamp)" />
+                            <span class="o_ais_whatsapp_sender_label" t-esc="senderLabel(message.sender, selectedConversation) + ' · ' + dateTimeLabel(message.timestamp)" />
                             <div t-if="!message.has_media" t-attf-class="o_ais_whatsapp_bubble {{ senderClass(message.sender) }}">
                                 <div t-if="message.reply_to" class="o_ais_whatsapp_quote">
                                     <strong t-esc="quoteAuthor(message.reply_to.sender)" />
