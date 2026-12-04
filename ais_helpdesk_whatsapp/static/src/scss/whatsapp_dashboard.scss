@@ -690,6 +690,12 @@ $ais-avatar-color: #5A3852;
         }
         .o_ais_whatsapp_bubble { max-width: 85%; }
 
+        // El chat se puede desplazar hacia abajo: en las urgencias se apilan varios avisos (urgencia, motivo de la IA,
+        // contacto sin identificar) y empujaban los mensajes, "Tomar" y el cuadro de respuesta fuera de la pantalla,
+        // sin forma de llegar. Los mensajes conservan un alto mínimo; si sobra lugar siguen ocupándolo como siempre.
+        .o_ais_whatsapp_chat { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .o_ais_whatsapp_messages { min-height: 45vh; min-height: 45dvh; }
+
         .o_ais_whatsapp_chat_header {
             height: auto;
             min-height: 56px;
