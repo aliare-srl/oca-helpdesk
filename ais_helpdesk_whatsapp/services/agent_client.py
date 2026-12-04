@@ -107,6 +107,15 @@ def get_messages(env, remote_id):
     return _request(env, "GET", f"/api/conversations/{remote_id}/messages").get("messages", [])
 
 
+def get_history(env, remote_id, before=None, limit=3):
+    """Conversaciones anteriores del mismo número (con sus mensajes), de a tandas: {total, has_more, conversations}.
+    Con `before` (id de la más vieja ya cargada) sigue desde ahí; con limit=0 solo cuenta."""
+    params = {"limit": limit}
+    if before:
+        params["before"] = before
+    return _request(env, "GET", f"/api/conversations/{remote_id}/history", params=params)
+
+
 def get_message_media(env, remote_id, message_id):
     """Devuelve (content_type, contenido, Content-Disposition) del adjunto real de un mensaje. No usa _request: esa
     función siempre espera JSON, y esto es el archivo en bruto (ej. la imagen del cliente)."""

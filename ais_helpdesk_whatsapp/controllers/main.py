@@ -155,6 +155,12 @@ class WhatsappDashboardController(http.Controller):
         _check_access()
         return agent_client.get_messages(request.env, remote_id)
 
+    @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/history", type="json", auth="user")
+    def history(self, remote_id, before=None, limit=3):
+        """Conversaciones anteriores del mismo número, para verlas arriba de la actual (solo lectura)."""
+        _check_access()
+        return agent_client.get_history(request.env, remote_id, before=before, limit=limit)
+
     @http.route(
         "/ais_helpdesk_whatsapp/conversations/<int:remote_id>/messages/<int:message_id>/media",
         type="http",

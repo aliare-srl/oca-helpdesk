@@ -264,14 +264,36 @@
                     </div>
 
                     <div class="o_ais_whatsapp_messages" t-ref="messages">
+                        <div t-if="state.historyRemaining > 0 or state.historyError" class="o_ais_whatsapp_history_more">
+                            <button t-if="state.historyRemaining > 0" type="button" class="o_ais_whatsapp_btn_outline" t-on-click="loadMoreHistory" t-att-disabled="state.historyLoading">
+                                <t t-if="state.historyLoading">Cargando…</t>
+                                <t t-elif="state.history.length" t-esc="'Cargar más conversaciones anteriores (' + state.historyRemaining + ' más)'" />
+                                <t t-else="" t-esc="'Ver conversaciones anteriores de este número (' + state.historyRemaining + ')'" />
+                            </button>
+                            <div t-if="state.historyError" class="o_ais_whatsapp_error" t-esc="state.historyError" />
+                        </div>
                         <div t-if="state.messagesLoading" class="o_ais_whatsapp_muted">Cargando mensajes...</div>
+                        <t t-foreach="timeline" t-as="message" t-key="message.key">
+                        <div t-if="message.separator" t-attf-class="o_ais_whatsapp_history_sep {{ message.current ? 'current' : '' }}">
+                            <t t-if="message.current">
+                                <span><strong t-esc="'Conversación actual #' + state.selectedId" /></span>
+                            </t>
+                            <t t-else="">
+                                <span>
+                                    <strong t-esc="'Conversación #' + message.conversation.id" />
+                                    <t t-esc="' · ' + dateTimeLabel(message.conversation.created_at) + ' · ' + statusLabel(message.conversation)" />
+                                </span>
+                                <span class="o_ais_whatsapp_history_actions">
+                                    <button t-if="message.conversation.helpdesk_ticket_id" type="button" class="o_ais_whatsapp_btn_outline" t-on-click="() => this.openTicketById(message.conversation.helpdesk_ticket_id)">Abrir ticket</button>
+                                    <button type="button" class="o_ais_whatsapp_btn_outline" t-on-click="() => this.goToConversation(message.conversation)">Ir a esta conversación</button>
+                                </span>
+                            </t>
+                        </div>
                         <div
-                            t-foreach="state.messages"
-                            t-as="message"
-                            t-key="message.id"
-                            t-attf-class="o_ais_whatsapp_message_row {{ senderClass(message.sender) }}"
+                            t-else=""
+                            t-attf-class="o_ais_whatsapp_message_row {{ senderClass(message.sender) }} {{ message.historic ? 'historic' : '' }}"
                         >
-                            <span class="o_ais_whatsapp_sender_label" t-esc="senderLabel(message.sender, selectedConversation) + ' · ' + dateTimeLabel(message.timestamp)" />
+                            <span class="o_ais_whatsapp_sender_label" t-esc="senderLabel(message.sender, message.conv or selectedConversation) + ' · ' + dateTimeLabel(message.timestamp)" />
                             <div t-if="!message.has_media" t-attf-class="o_ais_whatsapp_bubble {{ senderClass(message.sender) }}">
                                 <div t-if="message.reply_to" class="o_ais_whatsapp_quote">
                                     <strong t-esc="quoteAuthor(message.reply_to.sender)" />
@@ -306,9 +328,10 @@
                                 </div>
                                 <span t-if="message.body" t-raw="bodyHtml(message)" />
                             </div>
-                            <button t-if="canWrite and message.can_reply" type="button" class="o_ais_whatsapp_reply_link" title="Responder citando este mensaje" t-on-click="() => this.startReplyTo(message)">↩ Responder</button>
+                            <button t-if="canWrite and message.can_reply and !message.historic" type="button" class="o_ais_whatsapp_reply_link" title="Responder citando este mensaje" t-on-click="() => this.startReplyTo(message)">↩ Responder</button>
                             <span t-if="message.delivery_status" t-attf-class="o_ais_whatsapp_delivery {{ message.delivery_status }}" t-esc="deliveryLabel(message)" />
                         </div>
+                        </t>
                     </div>
 
                     <div t-if="state.messagesError" class="o_ais_whatsapp_error m-2" t-esc="state.messagesError" />

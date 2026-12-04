@@ -123,6 +123,7 @@ function findRanges(text, query) {
 }
 
 const GLOBAL_SEARCH_MIN_CHARS = 2;
+const HISTORY_BATCH = 3; // conversaciones anteriores que se traen por vez
 const GLOBAL_SEARCH_DELAY_MS = 350;
 
 function initials(name) {
@@ -156,6 +157,10 @@ export class WhatsappDashboard extends Component {
             dateTo: todayLocal(),
             messages: [],
             messagesConversationId: null,
+            history: [],
+            historyRemaining: 0,
+            historyLoading: false,
+            historyError: "",
             messagesLoading: false,
             messagesError: "",
             replyText: "",
@@ -219,6 +224,7 @@ export class WhatsappDashboard extends Component {
         this.stickToBottom = true;
         this.lastScrolledId = null;
         this.pendingMatchScroll = false;
+        this.keepScrollAnchor = null;
         this.globalSearchTimer = null;
         this.matchCache = { key: null, data: null };
         onWillPatch(() => {
@@ -231,6 +237,14 @@ export class WhatsappDashboard extends Component {
             const el = this.messagesRef.el;
             if (!el) {
                 this.lastScrolledId = null;
+                return;
+            }
+            if (this.keepScrollAnchor) {
+                // Se sumaron conversaciones anteriores arriba: se queda mirando lo mismo, no salta al final.
+                const anchor = this.keepScrollAnchor;
+                this.keepScrollAnchor = null;
+                el.scrollTop = el.scrollHeight - anchor.height + anchor.top;
+                this.lastScrolledId = this.state.selectedId;
                 return;
             }
             if (this.state.panelQuery.trim()) {
@@ -323,6 +337,11 @@ export class WhatsappDashboard extends Component {
                 return (b.last_message_at || "").localeCompare(a.last_message_at || "");
             });
             this.notifyChanges(conversations);
+            // Una conversación vieja a la que se llegó desde el historial puede no venir en la lista: se conserva.
+            const selected = this.state.conversations.find((c) => c.id === this.state.selectedId);
+            if (selected && !conversations.some((c) => c.id === selected.id)) {
+                conversations.push(selected);
+            }
             this.state.conversations = conversations;
         } catch (error) {
             if (!silent) {
@@ -515,7 +534,11 @@ export class WhatsappDashboard extends Component {
         this.state.replyTo = null;
         this.state.ticketInfo = null;
         this.state.panelQuery = "";
+        this.state.history = [];
+        this.state.historyRemaining = 0;
+        this.state.historyError = "";
         await this.loadMessages();
+        this.loadHistoryCount(id);
         const globalQuery = this.state.searchQuery.trim();
         if (this.state.globalMatches[id] && globalQuery.length >= GLOBAL_SEARCH_MIN_CHARS) {
             // Viene de la búsqueda general: se abre con el mismo texto buscado y en la última coincidencia.
@@ -671,6 +694,87 @@ export class WhatsappDashboard extends Component {
         } finally {
             this.state.messagesLoading = false;
         }
+    }
+
+    // Cuántas conversaciones anteriores tiene este número (no las trae: eso es a pedido).
+    async loadHistoryCount(id) {
+        try {
+            const result = await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/history`, { limit: 0 });
+            if (id === this.state.selectedId) {
+                this.state.historyRemaining = (result && result.total) || 0;
+            }
+        } catch (error) {
+            // Es un extra: si el servicio es más viejo o no responde, simplemente no se ofrece el historial.
+            this.state.historyRemaining = 0;
+        }
+    }
+
+    // Trae la siguiente tanda de conversaciones anteriores (de la más reciente a la más vieja) y las pone arriba.
+    async loadMoreHistory() {
+        const id = this.state.selectedId;
+        if (!id || this.state.historyLoading) {
+            return;
+        }
+        this.state.historyLoading = true;
+        this.state.historyError = "";
+        const oldest = this.state.history.length ? this.state.history[0].id : null;
+        try {
+            const result = await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/history`, {
+                before: oldest,
+                limit: HISTORY_BATCH,
+            });
+            if (id !== this.state.selectedId) {
+                return;
+            }
+            const el = this.messagesRef.el;
+            this.keepScrollAnchor = el ? { height: el.scrollHeight, top: el.scrollTop } : null;
+            this.state.history = [...result.conversations, ...this.state.history];
+            this.state.historyRemaining = Math.max((result.total || 0) - result.conversations.length, 0);
+        } catch (error) {
+            this.state.historyError = error.message || "No se pudo cargar el historial.";
+        } finally {
+            this.state.historyLoading = false;
+        }
+    }
+
+    // Mensajes que se dibujan: las conversaciones anteriores (solo lectura, con su separador) y la actual.
+    get timeline() {
+        const items = [];
+        for (const conversation of this.state.history) {
+            items.push({ separator: true, key: `sep-${conversation.id}`, conversation });
+            for (const message of conversation.messages) {
+                items.push({ ...message, key: `h-${conversation.id}-${message.id}`, historic: true, conv: conversation });
+            }
+        }
+        if (this.state.history.length) {
+            items.push({ separator: true, current: true, key: "sep-current" });
+        }
+        for (const message of this.state.messages) {
+            items.push({ ...message, key: `m-${message.id}` });
+        }
+        return items;
+    }
+
+    // Va a una conversación anterior para atenderla ahí (se responde como siempre; si está cerrada, "Reabrir").
+    goToConversation(conversation) {
+        if (!this.state.conversations.some((c) => c.id === conversation.id)) {
+            const { messages, ...summary } = conversation;
+            this.state.conversations.push(summary);
+        }
+        return this.selectConversation(conversation.id);
+    }
+
+    openTicketById(ticketId) {
+        if (!ticketId) {
+            return;
+        }
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "helpdesk.ticket",
+            res_id: ticketId,
+            views: [[false, "form"]],
+            target: "current",
+        });
     }
 
     onAttachClick() {
@@ -847,7 +951,10 @@ export class WhatsappDashboard extends Component {
 
     mediaUrl(message) {
         // Con el id de la conversación a la que pertenecen los mensajes que se ven, no el de la recién elegida.
-        const conversationId = this.state.messagesConversationId || this.state.selectedId;
+        // Un mensaje del historial se pide con el id de su propia conversación.
+        const conversationId = message.historic
+            ? message.conversation_id
+            : this.state.messagesConversationId || this.state.selectedId;
         return `/ais_helpdesk_whatsapp/conversations/${conversationId}/messages/${message.id}/media`;
     }
 

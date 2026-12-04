@@ -449,6 +449,25 @@ $ais-avatar-color: #5A3852;
         cursor: pointer;
     }
     .o_ais_whatsapp_message_row:hover .o_ais_whatsapp_reply_link { opacity: 1; }
+    // Conversaciones anteriores del mismo número: se ven atenuadas, solo para mirar.
+    .o_ais_whatsapp_message_row.historic { opacity: 0.6; }
+    .o_ais_whatsapp_history_more { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; }
+    .o_ais_whatsapp_history_sep {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin: 12px 0 6px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: #f4f1f6;
+        color: $ais-muted;
+        font-size: 12px;
+
+        &.current { justify-content: center; background: #e9e2ee; }
+        .o_ais_whatsapp_history_actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    }
     .o_ais_whatsapp_replyto {
         display: flex;
         align-items: center;
