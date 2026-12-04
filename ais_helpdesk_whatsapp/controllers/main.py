@@ -24,6 +24,15 @@ def _config_param(key, default=""):
     return request.env["ir.config_parameter"].sudo().get_param(key) or default
 
 
+def _is_requirement_ticket(ticket_id):
+    """True si el ticket es de un nuevo requerimiento (categoría configurada): lo evalúa una persona, no la IA."""
+    category_id = _config_param("ais_helpdesk_whatsapp.requirement_category_id")
+    if not ticket_id or not category_id:
+        return False
+    ticket = request.env["helpdesk.ticket"].browse(int(ticket_id)).exists()
+    return bool(ticket and ticket.category_id and str(ticket.category_id.id) == str(category_id))
+
+
 def _reassign_ticket(ticket_id, user_id):
     # La conversación en el servicio ya se actualizó antes de llamar a esto: si tocar el ticket
     # falla (ej. el usuario asignado no tiene email y Odoo no puede notificarlo), no hay que
@@ -229,7 +238,10 @@ class WhatsappDashboardController(http.Controller):
     def return_to_ai(self, remote_id, ticket_id=None, resolved=False):
         _check_access()
         result = agent_client.return_to_ai(request.env, remote_id, resolved=bool(resolved))
-        _reassign_ticket(ticket_id, _config_param("ais_helpdesk_whatsapp.ai_user_id"))
+        # El ticket pasa a la IA para que siga atendiéndolo, salvo que la persona haya resuelto la consulta o sea un
+        # nuevo requerimiento: ahí queda a nombre de la persona (si no, nadie se lo devolvía: HT00445).
+        if not resolved and not _is_requirement_ticket(ticket_id):
+            _reassign_ticket(ticket_id, _config_param("ais_helpdesk_whatsapp.ai_user_id"))
         return result
 
     @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/return_to_waiting", type="json", auth="user")
