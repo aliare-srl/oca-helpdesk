@@ -733,6 +733,20 @@ $ais-avatar-color: #5A3852;
         .o_ais_whatsapp_banner { flex-wrap: wrap; padding: 8px 10px; }
         .o_ais_whatsapp_banner > div:first-child { flex-basis: 100%; }
 
+        // cuadro de respuesta: el texto ocupa todo el ancho arriba y los botones van en una línea abajo
+        // (en una sola fila los botones lo dejaban de unos 60 px)
+        .o_ais_whatsapp_replyrow {
+            flex-wrap: wrap;
+            align-items: center;
+
+            textarea {
+                order: -1;
+                flex: 1 1 100%;
+                min-width: 0;
+                height: 64px;
+            }
+        }
+
         // modal con los botones apilados en el celular
         .o_ais_whatsapp_modal_actions {
             flex-direction: column-reverse;
