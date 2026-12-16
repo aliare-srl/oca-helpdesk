@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
-import { playSound, readSoundPreference } from "./whatsapp_dashboard";
+import { playSound, readSoundPreference, unlockAudio } from "./whatsapp_dashboard";
 
 // Avisos de mensajes nuevos en las conversaciones que atiende el usuario (tomadas con su usuario), estén o no
 // abierto el tablero: notificación del navegador, número sobre el ícono de la pestaña y «(n)» en el título.
@@ -66,6 +66,15 @@ class WhatsappNotifier {
             }
         };
         document.addEventListener("click", ask, true);
+        // El audio también se habilita con el primer clic o tecla de la página (si no, el aviso no suena).
+        const unlock = () => {
+            if (unlockAudio()) {
+                document.removeEventListener("click", unlock, true);
+                document.removeEventListener("keydown", unlock, true);
+            }
+        };
+        document.addEventListener("click", unlock, true);
+        document.addEventListener("keydown", unlock, true);
         window.addEventListener("focus", () => this.refreshViewing());
         document.addEventListener("visibilitychange", () => this.refreshViewing());
         this.watchTitle();

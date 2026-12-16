@@ -38,6 +38,20 @@ const SOUNDS = {
 };
 let audioContext = null;
 
+// Prepara el audio con un clic o una tecla del usuario: el navegador solo lo habilita así, y después los avisos
+// (que llegan sin que nadie toque nada) ya pueden sonar.
+export function unlockAudio() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        audioContext = audioContext || new AudioCtx();
+        if (audioContext.state === "suspended") audioContext.resume();
+        return audioContext.state === "running";
+    } catch (error) {
+        return false;
+    }
+}
+
 export function playSound(kind) {
     try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
