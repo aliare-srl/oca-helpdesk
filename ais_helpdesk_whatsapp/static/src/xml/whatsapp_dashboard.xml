@@ -16,10 +16,23 @@
                     t-att-title="state.soundOn ? 'Sonido activado: avisa cuando una conversación pasa a esperando o es urgente. Clic para silenciar.' : 'Sonido silenciado. Clic para activarlo.'">
                 <t t-esc="state.soundOn ? '🔔' : '🔕'" />
             </button>
+            <button t-if="state.notifPermission === 'default' or state.notifPermission === 'denied'" type="button"
+                    class="o_ais_whatsapp_btn_outline" t-on-click="enableNotifications"
+                    title="Para que Windows te avise cuando un cliente escribe en una conversación que tomaste.">
+                🔔 Activar notificaciones
+            </button>
             <div class="o_ais_whatsapp_avatar_name">
                 <div class="o_ais_whatsapp_avatar" t-esc="nameInitials(userService.name)" />
                 <span t-esc="userService.name" />
             </div>
+        </div>
+
+        <div t-if="state.notifHelpOpen and state.notifPermission === 'denied'" class="o_ais_whatsapp_banner warn">
+            <div>
+                <strong>Las notificaciones de este sitio están bloqueadas en el navegador</strong>
+                <div>Hacé clic en el candado (o en la campanita) a la izquierda de la dirección, abrí «Configuración del sitio» o «Permisos de este sitio», poné «Notificaciones» en «Permitir» y volvé a esta pestaña. En una ventana de incógnito el navegador no las permite: usá una ventana normal. Si igual no aparecen, revisá en Windows (Configuración → Sistema → Notificaciones) que las del navegador estén activas y que no esté el modo «No molestar».</div>
+            </div>
+            <button type="button" class="o_ais_whatsapp_btn_outline" t-on-click="() => this.state.notifHelpOpen = false">Cerrar</button>
         </div>
 
         <div t-if="state.serviceProblems.length" class="o_ais_whatsapp_banner warn">

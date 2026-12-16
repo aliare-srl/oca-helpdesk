@@ -72,6 +72,24 @@ class WhatsappNotifier {
         this.poll();
     }
 
+    // Estado del permiso de notificaciones: granted, default, denied o unsupported.
+    permission() {
+        return window.Notification ? Notification.permission : "unsupported";
+    }
+
+    // Debe llamarse desde un clic del usuario: si no, el navegador no muestra el pedido.
+    async requestPermission() {
+        if (!window.Notification) {
+            return "unsupported";
+        }
+        try {
+            await Notification.requestPermission();
+        } catch (error) {
+            // Navegadores viejos usan callback: el estado se lee igual abajo.
+        }
+        return this.permission();
+    }
+
     // El tablero avisa qué conversación tiene abierta (null al cerrarla).
     setViewing(id) {
         this.viewing = id;

@@ -156,6 +156,8 @@ export class WhatsappDashboard extends Component {
             panelIndex: 0,
             filterTab: "esperando",
             soundOn: readSoundPreference(),
+            notifPermission: this.notifier.permission(),
+            notifHelpOpen: false,
             dateFrom: todayLocal(),
             dateTo: todayLocal(),
             messages: [],
@@ -264,6 +266,10 @@ export class WhatsappDashboard extends Component {
             }
             this.lastScrolledId = this.state.selectedId;
         });
+
+        this.onFocusNotif = () => this.refreshNotifPermission();
+        window.addEventListener("focus", this.onFocusNotif);
+        onWillUnmount(() => window.removeEventListener("focus", this.onFocusNotif));
 
         onWillStart(async () => {
             await this.loadConfig();
@@ -377,6 +383,25 @@ export class WhatsappDashboard extends Component {
             playSound("urgent");
         } else if (this.state.soundOn && becameWaiting) {
             playSound("waiting");
+        }
+    }
+
+    // Botón «Activar notificaciones»: pide el permiso del navegador (con un clic, que es lo que exige) o, si ya
+    // quedó bloqueado, muestra cómo desbloquearlo.
+    async enableNotifications() {
+        if (this.state.notifPermission === "default") {
+            this.state.notifPermission = await this.notifier.requestPermission();
+            this.state.notifHelpOpen = this.state.notifPermission === "denied";
+        } else {
+            this.state.notifHelpOpen = !this.state.notifHelpOpen;
+        }
+    }
+
+    // El permiso se cambia desde el candado del navegador: se relee al volver a la pestaña.
+    refreshNotifPermission() {
+        this.state.notifPermission = this.notifier.permission();
+        if (this.state.notifPermission === "granted") {
+            this.state.notifHelpOpen = false;
         }
     }
 
