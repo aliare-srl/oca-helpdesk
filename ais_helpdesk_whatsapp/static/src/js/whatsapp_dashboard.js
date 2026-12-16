@@ -28,15 +28,31 @@ const QUICK_REPLIES = ["Ya lo reviso", "¿Me pasás una captura?", "Quedó resue
 const STATUS_ORDER = { waiting_human: 0, ai: 1, human: 2, closed: 3 };
 
 // Sonidos del tablero, generados con la API de audio del navegador (sin archivos). "waiting": dos beeps
-// suaves cuando una conversación pasa a esperar a una persona; "urgent": un tono más grave, fuerte y largo.
+// suaves cuando una conversación pasa a esperar a una persona; "urgent": un tono más grave, fuerte y largo;
+// "message": tres notas que suben (campanita), para un mensaje nuevo del cliente en una conversación tomada.
 const SOUND_STORAGE_KEY = "ais_helpdesk_whatsapp.sound";
 const SOUNDS = {
     waiting: { type: "sine", gain: 0.25, notes: [[880, 0, 0.16], [880, 0.24, 0.16]] },
+    message: { type: "triangle", gain: 0.35, notes: [[1047, 0, 0.12], [1319, 0.12, 0.12], [1568, 0.24, 0.3]] },
     urgent: { type: "sawtooth", gain: 0.7, notes: [[440, 0, 0.3], [660, 0.3, 0.3], [440, 0.6, 0.3], [660, 0.9, 0.5]] },
 };
 let audioContext = null;
 
-function playSound(kind) {
+// Prepara el audio con un clic o una tecla del usuario: el navegador solo lo habilita así, y después los avisos
+// (que llegan sin que nadie toque nada) ya pueden sonar.
+export function unlockAudio() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        audioContext = audioContext || new AudioCtx();
+        if (audioContext.state === "suspended") audioContext.resume();
+        return audioContext.state === "running";
+    } catch (error) {
+        return false;
+    }
+}
+
+export function playSound(kind) {
     try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
@@ -63,7 +79,7 @@ function playSound(kind) {
     }
 }
 
-function readSoundPreference() {
+export function readSoundPreference() {
     try {
         return window.localStorage.getItem(SOUND_STORAGE_KEY) !== "off";
     } catch (error) {
@@ -139,6 +155,7 @@ export class WhatsappDashboard extends Component {
         this.rpc = useService("rpc");
         this.action = useService("action");
         this.userService = useService("user");
+        this.notifier = useService("ais_whatsapp_notifier");
         this.quickReplies = QUICK_REPLIES;
         this.state = useState({
             conversations: [],
@@ -153,6 +170,8 @@ export class WhatsappDashboard extends Component {
             panelIndex: 0,
             filterTab: "esperando",
             soundOn: readSoundPreference(),
+            notifPermission: this.notifier.permission(),
+            notifHelpOpen: false,
             dateFrom: todayLocal(),
             dateTo: todayLocal(),
             messages: [],
@@ -262,6 +281,10 @@ export class WhatsappDashboard extends Component {
             this.lastScrolledId = this.state.selectedId;
         });
 
+        this.onFocusNotif = () => this.refreshNotifPermission();
+        window.addEventListener("focus", this.onFocusNotif);
+        onWillUnmount(() => window.removeEventListener("focus", this.onFocusNotif));
+
         onWillStart(async () => {
             await this.loadConfig();
             this.refreshStatus();
@@ -279,6 +302,7 @@ export class WhatsappDashboard extends Component {
             this.state.now = Date.now();
         }, 30000);
         onWillUnmount(() => {
+            this.notifier.setViewing(null);
             clearInterval(this.pollTimer);
             clearInterval(this.clockTimer);
             clearTimeout(this.globalSearchTimer);
@@ -373,6 +397,25 @@ export class WhatsappDashboard extends Component {
             playSound("urgent");
         } else if (this.state.soundOn && becameWaiting) {
             playSound("waiting");
+        }
+    }
+
+    // Botón «Activar notificaciones»: pide el permiso del navegador (con un clic, que es lo que exige) o, si ya
+    // quedó bloqueado, muestra cómo desbloquearlo.
+    async enableNotifications() {
+        if (this.state.notifPermission === "default") {
+            this.state.notifPermission = await this.notifier.requestPermission();
+            this.state.notifHelpOpen = this.state.notifPermission === "denied";
+        } else {
+            this.state.notifHelpOpen = !this.state.notifHelpOpen;
+        }
+    }
+
+    // El permiso se cambia desde el candado del navegador: se relee al volver a la pestaña.
+    refreshNotifPermission() {
+        this.state.notifPermission = this.notifier.permission();
+        if (this.state.notifPermission === "granted") {
+            this.state.notifHelpOpen = false;
         }
     }
 
@@ -528,6 +571,7 @@ export class WhatsappDashboard extends Component {
 
     async selectConversation(id) {
         this.state.selectedId = id;
+        this.notifier.setViewing(id); // la conversación abierta se da por vista (no suma al número ni avisa)
         this.state.delegateOpen = false;
         this.state.replyText = "";
         this.state.replyBackup = null;
@@ -1325,6 +1369,7 @@ export class WhatsappDashboard extends Component {
 
     backToList() {
         this.state.selectedId = null;
+        this.notifier.setViewing(null);
     }
 
     openTicket() {
