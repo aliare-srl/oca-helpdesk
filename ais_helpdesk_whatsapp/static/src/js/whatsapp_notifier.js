@@ -216,21 +216,24 @@ class WhatsappNotifier {
             if (count !== this.unread) {
                 return; // cambió mientras cargaba el ícono
             }
+            // En una pestaña el ícono mide 16 px: el globito ocupa casi todo para que el número se lea.
             const size = 64;
             const canvas = document.createElement("canvas");
             canvas.width = canvas.height = size;
             const ctx = canvas.getContext("2d");
             ctx.drawImage(image, 0, 0, size, size);
-            const r = 22;
             ctx.beginPath();
-            ctx.arc(size - r, r, r, 0, 2 * Math.PI);
+            ctx.arc(size / 2, size / 2, size / 2 - 1, 0, 2 * Math.PI);
             ctx.fillStyle = "#D93025";
             ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "#FFFFFF";
+            ctx.stroke();
             ctx.fillStyle = "#FFFFFF";
-            ctx.font = "bold 30px sans-serif";
+            ctx.font = `bold ${count > 9 ? 34 : 44}px sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(count > 9 ? "9+" : String(count), size - r, r + 2);
+            ctx.fillText(count > 9 ? "9+" : String(count), size / 2, size / 2 + 3);
             link.href = canvas.toDataURL("image/png");
         };
         image.src = this.faviconOriginal;
