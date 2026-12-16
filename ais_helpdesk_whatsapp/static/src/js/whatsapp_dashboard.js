@@ -139,6 +139,7 @@ export class WhatsappDashboard extends Component {
         this.rpc = useService("rpc");
         this.action = useService("action");
         this.userService = useService("user");
+        this.notifier = useService("ais_whatsapp_notifier");
         this.quickReplies = QUICK_REPLIES;
         this.state = useState({
             conversations: [],
@@ -279,6 +280,7 @@ export class WhatsappDashboard extends Component {
             this.state.now = Date.now();
         }, 30000);
         onWillUnmount(() => {
+            this.notifier.setViewing(null);
             clearInterval(this.pollTimer);
             clearInterval(this.clockTimer);
             clearTimeout(this.globalSearchTimer);
@@ -528,6 +530,7 @@ export class WhatsappDashboard extends Component {
 
     async selectConversation(id) {
         this.state.selectedId = id;
+        this.notifier.setViewing(id); // la conversación abierta se da por vista (no suma al número ni avisa)
         this.state.delegateOpen = false;
         this.state.replyText = "";
         this.state.replyBackup = null;
@@ -1325,6 +1328,7 @@ export class WhatsappDashboard extends Component {
 
     backToList() {
         this.state.selectedId = null;
+        this.notifier.setViewing(null);
     }
 
     openTicket() {

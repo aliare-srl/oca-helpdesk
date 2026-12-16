@@ -1,6 +1,6 @@
 {
     "name": "Mesa de Ayuda - WhatsApp",
-    "version": "15.0.2.46.2",
+    "version": "15.0.2.47.0",
     "category": "Helpdesk",
     "summary": "Ver y atender desde Odoo las conversaciones de WhatsApp del agente de IA",
     "author": "Aliare SRL",
@@ -22,6 +22,7 @@
     ],
     "assets": {
         "web.assets_backend": [
+            "ais_helpdesk_whatsapp/static/src/js/whatsapp_notifier.js",
             "ais_helpdesk_whatsapp/static/src/js/whatsapp_dashboard.js",
             "ais_helpdesk_whatsapp/static/src/scss/whatsapp_dashboard.scss",
         ],
