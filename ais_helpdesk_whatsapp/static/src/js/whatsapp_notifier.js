@@ -37,6 +37,7 @@ class WhatsappNotifier {
         this.userId = user.userId;
         this.action = action;
         this.seen = readSeen();
+        this.shown = {}; // conversación → última notificación mostrada (se cierra al llegar otra)
         this.notified = {}; // conversación → último mensaje del cliente ya avisado (solo en memoria)
         this.viewing = null; // conversación abierta en el tablero
         this.unread = 0;
@@ -170,10 +171,16 @@ class WhatsappNotifier {
         const name = contact.profile_name || contact.company || contact.wa_id || "Cliente";
         const title = contact.company && contact.profile_name ? `${contact.profile_name} (${contact.company})` : name;
         try {
+            // Con el mismo «tag» el navegador reemplaza la anterior sin volver a avisar: cada mensaje lleva el suyo
+            // y se cierra la notificación vieja de esa conversación para que no se acumulen.
+            if (this.shown[c.id]) {
+                this.shown[c.id].close();
+            }
             const notification = new Notification(title, {
                 body: (c.last_message_preview || "Mensaje nuevo").slice(0, 140),
-                tag: `ais-whatsapp-${c.id}`,
+                tag: `ais-whatsapp-${c.id}-${c.last_customer_message_at}`,
             });
+            this.shown[c.id] = notification;
             notification.onclick = () => {
                 window.focus();
                 notification.close();
