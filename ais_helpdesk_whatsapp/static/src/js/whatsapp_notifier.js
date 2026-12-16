@@ -1,6 +1,7 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
+import { playSound, readSoundPreference } from "./whatsapp_dashboard";
 
 // Avisos de mensajes nuevos en las conversaciones que atiende el usuario (tomadas con su usuario), estén o no
 // abierto el tablero: notificación del navegador, número sobre el ícono de la pestaña y «(n)» en el título.
@@ -129,11 +130,16 @@ class WhatsappNotifier {
         if (changed) {
             writeSeen(this.seen);
         }
+        let isNew = false;
         for (const c of unread) {
             if (this.notified[c.id] !== c.last_customer_message_at) {
                 this.notified[c.id] = c.last_customer_message_at;
+                isNew = true;
                 this.showNotification(c);
             }
+        }
+        if (isNew && readSoundPreference()) {
+            playSound("message"); // un solo sonido por tanda; usa la misma campanita 🔔/🔕 del tablero
         }
         this.setCount(unread.length);
     }

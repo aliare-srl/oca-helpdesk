@@ -28,15 +28,17 @@ const QUICK_REPLIES = ["Ya lo reviso", "¿Me pasás una captura?", "Quedó resue
 const STATUS_ORDER = { waiting_human: 0, ai: 1, human: 2, closed: 3 };
 
 // Sonidos del tablero, generados con la API de audio del navegador (sin archivos). "waiting": dos beeps
-// suaves cuando una conversación pasa a esperar a una persona; "urgent": un tono más grave, fuerte y largo.
+// suaves cuando una conversación pasa a esperar a una persona; "urgent": un tono más grave, fuerte y largo;
+// "message": tres notas que suben (campanita), para un mensaje nuevo del cliente en una conversación tomada.
 const SOUND_STORAGE_KEY = "ais_helpdesk_whatsapp.sound";
 const SOUNDS = {
     waiting: { type: "sine", gain: 0.25, notes: [[880, 0, 0.16], [880, 0.24, 0.16]] },
+    message: { type: "triangle", gain: 0.35, notes: [[1047, 0, 0.12], [1319, 0.12, 0.12], [1568, 0.24, 0.3]] },
     urgent: { type: "sawtooth", gain: 0.7, notes: [[440, 0, 0.3], [660, 0.3, 0.3], [440, 0.6, 0.3], [660, 0.9, 0.5]] },
 };
 let audioContext = null;
 
-function playSound(kind) {
+export function playSound(kind) {
     try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
@@ -63,7 +65,7 @@ function playSound(kind) {
     }
 }
 
-function readSoundPreference() {
+export function readSoundPreference() {
     try {
         return window.localStorage.getItem(SOUND_STORAGE_KEY) !== "off";
     } catch (error) {
