@@ -425,6 +425,7 @@ $ais-avatar-color: #5A3852;
         font-size: 12px;
         word-break: break-all;
     }
+    .o_ais_whatsapp_attach_preview { max-width: 160px; max-height: 90px; border-radius: 6px; object-fit: contain; }
     .o_ais_whatsapp_attach_remove {
         border: 0;
         background: transparent;

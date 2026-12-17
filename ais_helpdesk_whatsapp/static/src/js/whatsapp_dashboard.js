@@ -189,6 +189,7 @@ export class WhatsappDashboard extends Component {
             improving: false,
             sending: false,
             attachmentName: "",
+            attachmentPreview: "",
             attachmentSize: "",
             serviceProblems: [],
             actionError: "",
@@ -235,6 +236,8 @@ export class WhatsappDashboard extends Component {
         // El archivo elegido para mandar va fuera del estado reactivo (OWL no puede envolver un File).
         this.pendingFile = null;
         this.fileInputRef = useRef("fileInput");
+        this.replyInputRef = useRef("replyInput");
+        this.focusReply = false; // tras enviar, el cursor vuelve al cuadro cuando este se rehabilita
         this.attachAccept = ATTACH_ACCEPT;
         // Estado de la lista en la actualización anterior, para sonar solo con lo que cambió (null = primera carga).
         this.previousStates = null;
@@ -254,6 +257,11 @@ export class WhatsappDashboard extends Component {
             }
         });
         onPatched(() => {
+            const input = this.replyInputRef.el;
+            if (this.focusReply && input && !input.disabled) {
+                this.focusReply = false;
+                input.focus();
+            }
             const el = this.messagesRef.el;
             if (!el) {
                 this.lastScrolledId = null;
@@ -572,6 +580,7 @@ export class WhatsappDashboard extends Component {
 
     async selectConversation(id) {
         this.state.selectedId = id;
+        this.clearAttachment(); // un adjunto elegido en otra conversación no debe irse a esta
         this.openUnreadMarker(); // antes de darla por vista: se guarda desde dónde estaba sin leer
         this.notifier.setViewing(id); // la conversación abierta se da por vista (no suma al número ni avisa)
         this.state.delegateOpen = false;
@@ -891,9 +900,27 @@ export class WhatsappDashboard extends Component {
     onFileSelected(ev) {
         const file = ev.target.files && ev.target.files[0];
         ev.target.value = "";
-        if (!file) {
+        if (file) {
+            this.attachFile(file);
+        }
+    }
+
+    // Ctrl+V de una captura: la imagen del portapapeles queda como adjunto. El texto se pega como siempre.
+    onReplyPaste(ev) {
+        const items = Array.from((ev.clipboardData && ev.clipboardData.items) || []);
+        const item = items.find((i) => i.kind === "file" && i.type.startsWith("image/"));
+        const image = item && item.getAsFile();
+        if (!image) {
             return;
         }
+        ev.preventDefault();
+        const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+        const extension = image.type === "image/jpeg" ? "jpg" : image.type.split("/")[1];
+        this.attachFile(new File([image], `captura-${stamp}.${extension}`, { type: image.type }));
+    }
+
+    attachFile(file) {
+        this.clearAttachment();
         this.state.replyTo = null; // la cita funciona solo en las respuestas de texto
         const isImage = (file.type || "").startsWith("image/");
         const limit = isImage ? MAX_IMAGE_BYTES : MAX_UPLOAD_BYTES;
@@ -905,12 +932,17 @@ export class WhatsappDashboard extends Component {
         }
         this.state.messagesError = "";
         this.pendingFile = file;
+        this.state.attachmentPreview = isImage ? URL.createObjectURL(file) : "";
         this.state.attachmentName = file.name;
         this.state.attachmentSize = file.size >= 1048576 ? (file.size / 1048576).toFixed(1) + " MB" : Math.ceil(file.size / 1024) + " KB";
     }
 
     clearAttachment() {
         this.pendingFile = null;
+        if (this.state.attachmentPreview) {
+            URL.revokeObjectURL(this.state.attachmentPreview);
+        }
+        this.state.attachmentPreview = "";
         this.state.attachmentName = "";
         this.state.attachmentSize = "";
     }
@@ -952,6 +984,7 @@ export class WhatsappDashboard extends Component {
             this.state.messagesError = error.message || "No se pudo mandar el archivo.";
         } finally {
             this.state.sending = false;
+            this.focusReply = true;
         }
     }
 
@@ -981,6 +1014,7 @@ export class WhatsappDashboard extends Component {
             this.state.messagesError = error.message || "No se pudo mandar la respuesta.";
         } finally {
             this.state.sending = false;
+            this.focusReply = true;
         }
     }
 

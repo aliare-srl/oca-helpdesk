@@ -365,6 +365,7 @@
                             ><t t-esc="qr" /></button>
                         </div>
                         <div t-if="state.attachmentName" class="o_ais_whatsapp_attach_chip">
+                            <img t-if="state.attachmentPreview" class="o_ais_whatsapp_attach_preview" t-att-src="state.attachmentPreview" alt="Vista previa" />
                             <span>📎 <t t-esc="state.attachmentName" /> (<t t-esc="state.attachmentSize" />)</span>
                             <button type="button" class="o_ais_whatsapp_attach_remove" title="Quitar el archivo" t-on-click="clearAttachment" t-att-disabled="state.sending">✕</button>
                         </div>
@@ -385,6 +386,8 @@
                                 t-att-disabled="state.sending"
                             >📎</button>
                             <textarea
+                                t-ref="replyInput"
+                                t-on-paste="onReplyPaste"
                                 t-att-placeholder="state.attachmentName ? 'Pie del archivo (opcional)...' : 'Escribí tu respuesta...'"
                                 t-model="state.replyText"
                                 t-on-keydown="onReplyKeydown"
