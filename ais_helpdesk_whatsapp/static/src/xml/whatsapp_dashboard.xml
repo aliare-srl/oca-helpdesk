@@ -288,10 +288,7 @@
                     <div class="o_ais_whatsapp_messages" t-ref="messages">
                         <div t-if="state.messagesLoading" class="o_ais_whatsapp_muted">Cargando mensajes...</div>
                         <t t-foreach="timeline" t-as="message" t-key="message.key">
-                        <div t-if="message.unreadSep" class="o_ais_whatsapp_unread_sep">
-                            <span t-esc="message.label" />
-                        </div>
-                        <div t-elif="message.separator" t-attf-class="o_ais_whatsapp_history_sep {{ message.current ? 'current' : '' }}">
+                        <div t-if="message.separator" t-attf-class="o_ais_whatsapp_history_sep {{ message.current ? 'current' : '' }}">
                             <t t-if="message.current">
                                 <span><strong t-esc="'Conversación actual #' + state.selectedId" /></span>
                             </t>
@@ -347,6 +344,7 @@
                             </div>
                             <button t-if="canWrite and message.can_reply and !message.historic" type="button" class="o_ais_whatsapp_reply_link" title="Responder citando este mensaje" t-on-click="() => this.startReplyTo(message)">↩ Responder</button>
                             <span t-if="message.delivery_status" t-attf-class="o_ais_whatsapp_delivery {{ message.delivery_status }}" t-esc="deliveryLabel(message)" />
+                            <span t-if="message.unread" class="o_ais_whatsapp_delivery unread">No leído</span>
                         </div>
                         </t>
                     </div>

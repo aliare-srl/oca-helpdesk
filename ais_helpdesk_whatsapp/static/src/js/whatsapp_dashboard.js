@@ -842,12 +842,6 @@ export class WhatsappDashboard extends Component {
         return new Set(unread.map((m) => m.id));
     }
 
-    unreadSeparatorLabel(count) {
-        const c = this.selectedConversation;
-        const text = count === 1 ? "1 mensaje sin leer" : `${count} mensajes sin leer`;
-        return c.taken_by_user_id === this.state.myUserId ? text : `${text} por ${c.taken_by}`;
-    }
-
     get timeline() {
         const items = [];
         for (const conversation of this.state.history) {
@@ -860,12 +854,7 @@ export class WhatsappDashboard extends Component {
             items.push({ separator: true, current: true, key: "sep-current" });
         }
         const unread = this.unreadIds;
-        let marked = false;
         for (const message of this.state.messages) {
-            if (unread.has(message.id) && !marked) {
-                marked = true;
-                items.push({ unreadSep: true, key: "sep-unread", label: this.unreadSeparatorLabel(unread.size) });
-            }
             items.push({ ...message, key: `m-${message.id}`, unread: unread.has(message.id) });
         }
         return items;

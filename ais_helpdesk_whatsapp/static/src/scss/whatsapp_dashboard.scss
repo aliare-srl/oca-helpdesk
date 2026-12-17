@@ -453,19 +453,9 @@ $ais-avatar-color: #5A3852;
         cursor: pointer;
     }
     .o_ais_whatsapp_message_row:hover .o_ais_whatsapp_reply_link { opacity: 1; }
-    // Mensajes del cliente que quien tiene la conversación todavía no leyó.
-    .o_ais_whatsapp_unread_sep {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex: 0 0 auto;
-        color: #D93025;
-        font-size: 12px;
-        font-weight: 700;
-
-        &::before, &::after { content: ""; flex: 1; border-top: 1px solid #D93025; }
-    }
-    .o_ais_whatsapp_message_row.unread .o_ais_whatsapp_bubble { border-left: 4px solid #D93025; background: #FDECEA; }
+    // Mensajes del cliente que quien tiene la conversación todavía no leyó: en rojo, con la leyenda debajo.
+    .o_ais_whatsapp_message_row.unread .o_ais_whatsapp_bubble { border-color: #D93025; background: #FDECEA; color: #B3261E; }
+    .o_ais_whatsapp_delivery.unread { color: #D93025; font-weight: 700; }
     // Conversaciones anteriores del mismo número: se ven atenuadas, solo para mirar.
     .o_ais_whatsapp_message_row.historic { opacity: 0.6; }
     .o_ais_whatsapp_history_more { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid $ais-border-strong; flex: 0 0 auto; }
