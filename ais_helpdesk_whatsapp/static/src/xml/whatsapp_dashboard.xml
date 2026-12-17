@@ -288,7 +288,10 @@
                     <div class="o_ais_whatsapp_messages" t-ref="messages">
                         <div t-if="state.messagesLoading" class="o_ais_whatsapp_muted">Cargando mensajes...</div>
                         <t t-foreach="timeline" t-as="message" t-key="message.key">
-                        <div t-if="message.separator" t-attf-class="o_ais_whatsapp_history_sep {{ message.current ? 'current' : '' }}">
+                        <div t-if="message.unreadSep" class="o_ais_whatsapp_unread_sep">
+                            <span t-esc="message.label" />
+                        </div>
+                        <div t-elif="message.separator" t-attf-class="o_ais_whatsapp_history_sep {{ message.current ? 'current' : '' }}">
                             <t t-if="message.current">
                                 <span><strong t-esc="'Conversación actual #' + state.selectedId" /></span>
                             </t>
@@ -305,7 +308,7 @@
                         </div>
                         <div
                             t-else=""
-                            t-attf-class="o_ais_whatsapp_message_row {{ senderClass(message.sender) }} {{ message.historic ? 'historic' : '' }}"
+                            t-attf-class="o_ais_whatsapp_message_row {{ senderClass(message.sender) }} {{ message.historic ? 'historic' : '' }} {{ message.unread ? 'unread' : '' }}"
                         >
                             <span class="o_ais_whatsapp_sender_label" t-esc="senderLabel(message.sender, message.conv or selectedConversation) + ' · ' + dateTimeLabel(message.timestamp)" />
                             <div t-if="!message.has_media" t-attf-class="o_ais_whatsapp_bubble {{ senderClass(message.sender) }}">

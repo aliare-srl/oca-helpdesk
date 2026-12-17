@@ -185,6 +185,7 @@ export class WhatsappDashboard extends Component {
             replyText: "",
             replyBackup: null,
             replyTo: null,
+            unreadMarker: null,
             improving: false,
             sending: false,
             attachmentName: "",
@@ -571,6 +572,7 @@ export class WhatsappDashboard extends Component {
 
     async selectConversation(id) {
         this.state.selectedId = id;
+        this.openUnreadMarker(); // antes de darla por vista: se guarda desde dónde estaba sin leer
         this.notifier.setViewing(id); // la conversación abierta se da por vista (no suma al número ni avisa)
         this.state.delegateOpen = false;
         this.state.replyText = "";
@@ -730,6 +732,7 @@ export class WhatsappDashboard extends Component {
             if (id === this.state.selectedId) {
                 this.state.messages = messages;
                 this.state.messagesConversationId = id;
+                this.updateUnreadMarker();
             }
         } catch (error) {
             if (!silent) {
@@ -782,6 +785,69 @@ export class WhatsappDashboard extends Component {
     }
 
     // Mensajes que se dibujan: las conversaciones anteriores (solo lectura, con su separador) y la actual.
+    // A quien tiene la conversación se le da por leída al abrirla: se recuerda desde dónde estaba sin leer para
+    // seguir señalándolo mientras esté en ella.
+    openUnreadMarker() {
+        const c = this.selectedConversation;
+        const mine = c && c.taken_by_user_id === this.state.myUserId && c.owner_read_message_id !== null;
+        this.state.unreadMarker = mine ? { id: c.id, after: c.owner_read_message_id, upTo: null, seen: null } : null;
+    }
+
+    updateUnreadMarker() {
+        const c = this.selectedConversation;
+        if (!c || c.taken_by_user_id !== this.state.myUserId || !this.state.messages.length) {
+            return;
+        }
+        const last = Math.max(...this.state.messages.map((m) => m.id));
+        let marker = this.state.unreadMarker;
+        if (!marker || marker.id !== c.id) {
+            // La tomó estando abierta: no hay nada sin leer todavía.
+            this.state.unreadMarker = { id: c.id, after: last, upTo: last, seen: last };
+        } else if (marker.upTo === null) {
+            marker.upTo = marker.seen = last;
+        } else if (this.notifier.isLooking()) {
+            marker.seen = last; // lo que llega mientras la mira no es «sin leer»
+        } else if (last > marker.seen) {
+            // Llegó algo con la ventana oculta: la línea pasa a marcar desde lo último que vio.
+            if (marker.upTo <= marker.seen) {
+                marker.after = marker.seen;
+            }
+            marker.upTo = last;
+        }
+    }
+
+    // Mensajes del cliente sin leer por quien tiene la conversación abierta en el tablero.
+    get unreadIds() {
+        const c = this.selectedConversation;
+        if (!c || c.status !== "human" || !c.taken_by_user_id) {
+            return new Set();
+        }
+        let after = c.owner_read_message_id;
+        let upTo = Infinity;
+        if (c.taken_by_user_id === this.state.myUserId) {
+            const marker = this.state.unreadMarker;
+            if (!marker || marker.id !== c.id || marker.upTo === null) {
+                return new Set();
+            }
+            ({ after, upTo } = marker);
+        } else if (!c.unread_count) {
+            return new Set();
+        }
+        if (after === null || after === undefined) {
+            return new Set();
+        }
+        const unread = this.state.messages.filter(
+            (m) => m.sender === "customer" && m.msg_type !== "reaction" && m.id > after && m.id <= upTo
+        );
+        return new Set(unread.map((m) => m.id));
+    }
+
+    unreadSeparatorLabel(count) {
+        const c = this.selectedConversation;
+        const text = count === 1 ? "1 mensaje sin leer" : `${count} mensajes sin leer`;
+        return c.taken_by_user_id === this.state.myUserId ? text : `${text} por ${c.taken_by}`;
+    }
+
     get timeline() {
         const items = [];
         for (const conversation of this.state.history) {
@@ -793,8 +859,14 @@ export class WhatsappDashboard extends Component {
         if (this.state.history.length) {
             items.push({ separator: true, current: true, key: "sep-current" });
         }
+        const unread = this.unreadIds;
+        let marked = false;
         for (const message of this.state.messages) {
-            items.push({ ...message, key: `m-${message.id}` });
+            if (unread.has(message.id) && !marked) {
+                marked = true;
+                items.push({ unreadSep: true, key: "sep-unread", label: this.unreadSeparatorLabel(unread.size) });
+            }
+            items.push({ ...message, key: `m-${message.id}`, unread: unread.has(message.id) });
         }
         return items;
     }
@@ -911,6 +983,7 @@ export class WhatsappDashboard extends Component {
                 params.reply_to_message_id = this.state.replyTo.id;
             }
             await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/reply`, params);
+            this.state.unreadMarker = null; // ya respondió: la línea de «sin leer» no hace falta
             this.state.replyText = "";
             this.state.replyBackup = null;
             this.state.replyTo = null;
