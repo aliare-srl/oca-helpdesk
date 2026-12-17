@@ -110,6 +110,19 @@ class WhatsappNotifier {
         return document.visibilityState === "visible" && document.hasFocus();
     }
 
+    // El cliente escribió en una conversación que atiende el usuario y todavía no la abrió (marca de la lista).
+    isUnread(c) {
+        const last = c.last_customer_message_at;
+        const baseline = this.seen[c.id];
+        if (c.status !== "human" || c.taken_by_user_id !== this.userId || !last || !baseline) {
+            return false;
+        }
+        if (this.viewing === c.id && this.isLooking()) {
+            return false;
+        }
+        return after(last, baseline);
+    }
+
     refreshViewing() {
         if (this.viewing && this.isLooking() && this.lastConversations) {
             this.process(this.lastConversations);
