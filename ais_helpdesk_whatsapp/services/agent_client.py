@@ -150,6 +150,11 @@ def _action(env, remote_id, name, **extra):
     return _request(env, "POST", f"/api/conversations/{remote_id}/{name}", json_body={**_actor(env), **extra})
 
 
+def mark_read(env, remote_id):
+    """El usuario está viendo la conversación: el servicio la da por leída solo si es quien la tiene."""
+    return _action(env, remote_id, "read")
+
+
 def reply(env, remote_id, text, reply_to_message_id=None):
     """Respuesta de texto. Con `reply_to_message_id` (el id de un mensaje de la conversación) sale citándolo."""
     extra = {"reply_to_message_id": reply_to_message_id} if reply_to_message_id else {}

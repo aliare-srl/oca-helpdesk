@@ -117,7 +117,7 @@
                         t-as="conversation"
                         t-key="conversation.id"
                         t-on-click="() => this.selectConversation(conversation.id)"
-                        t-attf-class="o_ais_whatsapp_item {{ conversation.id === state.selectedId ? 'selected' : '' }} {{ conversation.is_urgent and conversation.status === 'waiting_human' ? 'urgent' : '' }} {{ notifier.isUnread(conversation) ? 'unread' : '' }}"
+                        t-attf-class="o_ais_whatsapp_item {{ conversation.id === state.selectedId ? 'selected' : '' }} {{ conversation.is_urgent and conversation.status === 'waiting_human' ? 'urgent' : '' }} {{ notifier.unreadCount(conversation) ? 'unread' : '' }}"
                     >
                         <div class="o_ais_whatsapp_item_row">
                             <strong><span class="o_ais_whatsapp_item_number" t-esc="'#' + conversation.id" /> <t t-esc="contactLabel(conversation)" /></strong>
@@ -133,7 +133,7 @@
                             />
                             <span t-if="conversation.is_urgent and conversation.status === 'waiting_human'" class="o_ais_whatsapp_pill o_ais_whatsapp_pill_urgent">🚨 URGENTE</span>
                             <span t-if="conversation.resolved_by" class="o_ais_whatsapp_pill" t-esc="'Resuelta por ' + conversation.resolved_by" />
-                            <span t-if="notifier.isUnread(conversation)" class="o_ais_whatsapp_pill o_ais_whatsapp_pill_unread">● Sin leer</span>
+                            <span t-if="notifier.unreadCount(conversation)" class="o_ais_whatsapp_pill o_ais_whatsapp_pill_unread" t-esc="'● ' + notifier.unreadCount(conversation) + ' sin leer' + (conversation.taken_by_user_id === state.myUserId ? '' : ' por ' + conversation.taken_by)" />
                         </div>
                     </div>
                 </div>

@@ -5,38 +5,15 @@ import { playSound, readSoundPreference, unlockAudio } from "./whatsapp_dashboar
 
 // Avisos de mensajes nuevos en las conversaciones que atiende el usuario (tomadas con su usuario), estén o no
 // abierto el tablero: notificación del navegador, número sobre el ícono de la pestaña y «(n)» en el título.
-const SEEN_STORAGE_KEY = "ais_helpdesk_whatsapp.seen";
 const DEFAULT_POLL_MS = 4000;
 const TITLE_PREFIX = /^\(\d+\)\s/;
 const ACTION_TAG = "ais_whatsapp_dashboard";
-
-function readSeen() {
-    try {
-        return JSON.parse(window.localStorage.getItem(SEEN_STORAGE_KEY)) || {};
-    } catch (error) {
-        return {};
-    }
-}
-
-function writeSeen(seen) {
-    try {
-        window.localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(seen));
-    } catch (error) {
-        // Sin almacenamiento, lo visto vale solo hasta recargar.
-    }
-}
-
-// Mensajes de WhatsApp con timestamps ISO de un mismo origen: se comparan como fechas.
-function after(a, b) {
-    return new Date(a).getTime() > new Date(b).getTime();
-}
 
 class WhatsappNotifier {
     constructor(rpc, user, action) {
         this.rpc = rpc;
         this.userId = user.userId;
         this.action = action;
-        this.seen = readSeen();
         this.shown = {}; // conversación → última notificación mostrada (se cierra al llegar otra)
         this.notified = {}; // conversación → último mensaje del cliente ya avisado (solo en memoria)
         this.viewing = null; // conversación abierta en el tablero
@@ -110,23 +87,27 @@ class WhatsappNotifier {
         return document.visibilityState === "visible" && document.hasFocus();
     }
 
-    // El cliente escribió en una conversación que atiende el usuario y todavía no la abrió (marca de la lista).
-    isUnread(c) {
-        const last = c.last_customer_message_at;
-        const baseline = this.seen[c.id];
-        if (c.status !== "human" || c.taken_by_user_id !== this.userId || !last || !baseline) {
-            return false;
+    // El servicio solo la da por leída si la tiene este usuario: con otra persona no cambia nada.
+    async markRead(id) {
+        try {
+            await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/read`, {});
+        } catch (error) {
+            // Sin conexión con el servicio: se reintenta en la próxima vuelta.
         }
-        if (this.viewing === c.id && this.isLooking()) {
-            return false;
-        }
-        return after(last, baseline);
     }
 
     refreshViewing() {
-        if (this.viewing && this.isLooking() && this.lastConversations) {
-            this.process(this.lastConversations);
+        if (this.viewing && this.isLooking()) {
+            this.markRead(this.viewing);
         }
+    }
+
+    // Mensajes del cliente sin leer por quien tiene la conversación (para la lista del tablero).
+    unreadCount(c) {
+        if (c.taken_by_user_id === this.userId && this.viewing === c.id && this.isLooking()) {
+            return 0;
+        }
+        return c.unread_count || 0;
     }
 
     async poll() {
@@ -134,42 +115,18 @@ class WhatsappNotifier {
             return;
         }
         try {
-            const conversations = await this.rpc("/ais_helpdesk_whatsapp/conversations", {});
-            this.lastConversations = conversations;
-            this.process(conversations);
+            this.process(await this.rpc("/ais_helpdesk_whatsapp/conversations", {}));
         } catch (error) {
             // Sin conexión con el servicio: se reintenta en la próxima vuelta.
         }
     }
 
+    // Avisos (globito y notificación): solo de las conversaciones que tiene este usuario.
     process(conversations) {
-        const mine = conversations.filter(
-            (c) => c.status === "human" && c.taken_by_user_id === this.userId && c.last_customer_message_at
-        );
-        let changed = false;
-        const unread = [];
-        for (const c of mine) {
-            const last = c.last_customer_message_at;
-            const baseline = this.seen[c.id];
-            if (this.viewing === c.id && this.isLooking()) {
-                if (baseline !== last) {
-                    this.seen[c.id] = last;
-                    changed = true;
-                }
-                continue;
-            }
-            if (!baseline) {
-                // Primera vez que la veo: lo que ya había no se avisa.
-                this.seen[c.id] = last;
-                changed = true;
-                continue;
-            }
-            if (after(last, baseline)) {
-                unread.push(c);
-            }
-        }
-        if (changed) {
-            writeSeen(this.seen);
+        const mine = conversations.filter((c) => c.taken_by_user_id === this.userId && c.unread_count > 0);
+        const unread = mine.filter((c) => this.unreadCount(c) > 0);
+        if (mine.length !== unread.length) {
+            this.markRead(this.viewing); // la tiene abierta y le llegó algo
         }
         let isNew = false;
         for (const c of unread) {

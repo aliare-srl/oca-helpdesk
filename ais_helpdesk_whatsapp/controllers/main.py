@@ -220,6 +220,11 @@ class WhatsappDashboardController(http.Controller):
         response.status_code = status
         return response
 
+    @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/read", type="json", auth="user")
+    def mark_read(self, remote_id):
+        _check_access()
+        return agent_client.mark_read(request.env, remote_id)
+
     @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/take", type="json", auth="user")
     def take(self, remote_id, ticket_id=None):
         _check_access()
