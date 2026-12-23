@@ -16,6 +16,12 @@ class ResPartner(models.Model):
     ais_plan_observations = fields.Text(
         related="ais_support_plan_id.observations", string="Qué incluye el plan", readonly=True
     )
+    ais_particularidades = fields.Text(
+        string="Particularidades del cliente",
+        help="Cómo usa Odoo este cliente y qué lo distingue (ej.: las ventas entran por la integración). "
+        "Lo usa el asistente de Odoo del cliente, por la API de conocimiento del servicio. "
+        "No cargar contraseñas, usuarios ni datos de acceso.",
+    )
     ais_tickets_per_month = fields.Integer(
         string="Tickets por mes", help="Cantidad de tickets de atención por mes. 0 = ilimitado."
     )

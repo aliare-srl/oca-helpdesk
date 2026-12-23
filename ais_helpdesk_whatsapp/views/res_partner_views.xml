@@ -12,6 +12,10 @@
                             <field name="ais_odoo_version" />
                             <field name="ais_support_plan_id" options="{'no_create_edit': True}" />
                             <field name="ais_plan_observations" />
+                            <field
+                                name="ais_particularidades"
+                                placeholder="Ej.: las ventas entran por la integración. No cargar contraseñas ni datos de acceso."
+                            />
                         </group>
                         <group>
                             <field name="ais_tickets_per_month" />
