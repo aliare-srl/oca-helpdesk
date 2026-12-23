@@ -1198,11 +1198,18 @@ export class WhatsappDashboard extends Component {
         }
     }
 
-    // Una conversación cerrada se puede reabrir si su ticket sigue sin resolver (error, urgencia, nuevo requerimiento...).
+    // Una conversación cerrada se puede reabrir si su ticket sigue sin resolver (error, urgencia, nuevo requerimiento...)
+    // o si no tiene ticket (el cliente no avisó que su consulta quedó sin resolver).
     get canReopen() {
         const c = this.selectedConversation;
+        if (!c || c.status !== "closed") {
+            return false;
+        }
+        if (!c.helpdesk_ticket_id) {
+            return true;
+        }
         const ticket = this.state.ticketInfo;
-        return !!c && c.status === "closed" && !!c.helpdesk_ticket_id && !!ticket && ticket.closed === false;
+        return !!ticket && ticket.closed === false;
     }
 
     reopenConversation() {
