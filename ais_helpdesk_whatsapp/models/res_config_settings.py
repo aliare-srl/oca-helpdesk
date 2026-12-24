@@ -74,6 +74,14 @@ class ResConfigSettings(models.TransientModel):
         config_parameter="ais_helpdesk_whatsapp.requirement_user_id",
         help="Usuario de desarrollo al que se asignan los tickets de nuevos requerimientos que registra la IA.",
     )
+    ais_whatsapp_after_hours_user_id = fields.Many2one(
+        "res.users",
+        string="Responsable de tickets derivados fuera de horario",
+        config_parameter="ais_helpdesk_whatsapp.after_hours_user_id",
+        help="Usuario al que se asigna el ticket cuando, fuera del horario de atención, la IA ya no puede seguir "
+        "ayudando al cliente (la guía no le sirvió o no tiene acceso para hacerla) y el caso queda para la mesa de ayuda. "
+        "El ticket queda en Nuevo. Si está vacío, queda a nombre de la IA.",
+    )
     ais_whatsapp_inactivity_close_minutes = fields.Integer(
         string="Minutos de inactividad del cliente para cerrar solo",
         config_parameter="ais_helpdesk_whatsapp.inactivity_close_minutes",

@@ -100,6 +100,20 @@
                         </div>
                         <div class="col-12 col-lg-8 o_setting_box">
                             <div class="o_setting_right_pane">
+                                <label for="ais_whatsapp_after_hours_user_id" string="Derivación fuera de horario" />
+                                <div class="text-muted">
+                                    Fuera del horario de atención, cuando la IA ya no puede seguir ayudando (la guía no le sirvió al cliente o no tiene acceso para hacerla), crea el ticket con el problema, lo asigna a este responsable y lo deja en Nuevo. Le avisa al cliente que lo atiende una persona al retomar el horario.
+                                </div>
+                                <div class="content-group">
+                                    <div class="row">
+                                        <label for="ais_whatsapp_after_hours_user_id" string="Responsable" class="col-lg-3 o_light_label" />
+                                        <field name="ais_whatsapp_after_hours_user_id" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-8 o_setting_box">
+                            <div class="o_setting_right_pane">
                                 <label for="ais_whatsapp_requirement_category_id" string="Nuevos requerimientos" />
                                 <div class="text-muted">
                                     Cuando el cliente pide algo que Odoo no hace, la IA crea el ticket con esta categoría, lo asigna al responsable y avisa al cliente que lo evalúa el sector de desarrollo. No cuenta para el tope y el ticket queda abierto.
