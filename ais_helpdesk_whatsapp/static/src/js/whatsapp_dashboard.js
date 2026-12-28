@@ -10,9 +10,9 @@ const DEFAULT_POLL_INTERVAL_MS = 4000;
 const STATUS_REFRESH_MS = 5 * 60 * 1000; // el estado de WhatsApp y de la IA se controla pocas veces por día
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // videos y documentos (MEDIA_MAX_BYTES del servicio)
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // las imágenes, 5 MB como Meta
-// Lo que se puede mandar desde el tablero: imágenes JPG/PNG, videos MP4/3GP y PDF, Word, Excel, PowerPoint o texto.
+// Lo que se puede mandar desde el tablero: imágenes JPG/PNG, videos MP4/3GP y PDF, Word, Excel, PowerPoint, texto o solicitudes de certificado (.csr).
 const ATTACH_ACCEPT =
-    "image/jpeg,image/png,video/mp4,video/3gpp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt";
+    "image/jpeg,image/png,video/mp4,video/3gpp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csr";
 
 const STATUS_PILL = {
     waiting_human: { label: "Espera a una persona", bg: "#FEF0D9", color: "#8A3B0C", border: "#F2C98A" },
