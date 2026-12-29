@@ -763,3 +763,13 @@ $ais-avatar-color: #5A3852;
         }
     }
 }
+
+// Acceso remoto: un equipo por fila en la ventana "Conectar".
+.o_ais_whatsapp_remote_device {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}

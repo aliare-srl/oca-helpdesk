@@ -213,6 +213,13 @@ export class WhatsappDashboard extends Component {
             startError: "",
             startSending: false,
             startTicketId: null,
+            remoteOpen: false,
+            remoteLoading: false,
+            remoteError: "",
+            remoteCompany: "",
+            remoteDevices: [],
+            remoteSessions: [],
+            remoteConnecting: "",
             closeOpen: false,
             closeResolution: "",
             closeError: "",
@@ -1432,6 +1439,77 @@ export class WhatsappDashboard extends Component {
             }
         }
         return this.openChatWith(c.delegated_to_user_id);
+    }
+
+    // Acceso remoto: lista los equipos de la empresa del cliente y abre el escritorio del que se elija. La PC del
+    // cliente le pide permiso antes de dejar entrar (lo exige MeshCentral, no este módulo).
+    get canConnectRemote() {
+        const c = this.selectedConversation;
+        return Boolean(c && c.contact && c.contact.company);
+    }
+
+    async openRemoteModal() {
+        const id = this.state.selectedId;
+        if (!id) {
+            return;
+        }
+        this.state.remoteOpen = true;
+        this.state.remoteLoading = true;
+        this.state.remoteError = "";
+        this.state.remoteDevices = [];
+        this.state.remoteSessions = [];
+        try {
+            const result = await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/remote/devices`, {});
+            this.state.remoteCompany = result.company || "";
+            this.state.remoteDevices = result.devices || [];
+            this.state.remoteSessions = result.sessions || [];
+        } catch (error) {
+            this.state.remoteError = error.message || "No se pudo consultar el acceso remoto.";
+        } finally {
+            this.state.remoteLoading = false;
+        }
+    }
+
+    closeRemoteModal() {
+        this.state.remoteOpen = false;
+    }
+
+    async connectRemote(device) {
+        const id = this.state.selectedId;
+        if (!id || !device.online || this.state.remoteConnecting) {
+            return;
+        }
+        // La pestaña se abre ya, en el clic, para que el navegador no la bloquee al volver la respuesta.
+        const tab = window.open("", "_blank");
+        this.state.remoteConnecting = device.node_id;
+        this.state.remoteError = "";
+        try {
+            const result = await this.rpc(`/ais_helpdesk_whatsapp/conversations/${id}/remote/connect`, { node_id: device.node_id });
+            if (tab) {
+                tab.opener = null;
+                tab.location.href = result.url;
+            } else {
+                window.location.assign(result.url);
+            }
+            this.state.remoteOpen = false;
+        } catch (error) {
+            if (tab) {
+                tab.close();
+            }
+            this.state.remoteError = error.message || "No se pudo abrir la conexión.";
+        } finally {
+            this.state.remoteConnecting = "";
+        }
+    }
+
+    formatSeconds(total) {
+        const seconds = Math.max(0, Math.round(total || 0));
+        const minutes = Math.floor(seconds / 60);
+        return minutes ? `${minutes} min ${seconds % 60} s` : `${seconds} s`;
+    }
+
+    formatSessionDate(value) {
+        return value ? new Date(value).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "";
     }
 
     openCloseModal() {

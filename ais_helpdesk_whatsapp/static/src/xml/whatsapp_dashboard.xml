@@ -163,6 +163,9 @@
                         <button t-if="canReopen" type="button" class="o_ais_whatsapp_btn_primary" t-on-click="reopenConversation" t-att-disabled="state.actionPending">
                             Reabrir conversación
                         </button>
+                        <button t-if="canConnectRemote" type="button" class="o_ais_whatsapp_btn_outline" t-on-click="openRemoteModal" title="Entrar al escritorio de una PC de la empresa del cliente (el cliente tiene que aceptar).">
+                            Conectar
+                        </button>
                         <button t-if="canReply" type="button" class="o_ais_whatsapp_btn_outline" t-on-click="openCloseModal" t-att-disabled="state.actionPending">
                             Cerrar conversación
                         </button>
@@ -512,6 +515,38 @@
                         Enviar plantilla
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <div t-if="state.remoteOpen" class="o_ais_whatsapp_modal_backdrop" t-on-click="closeRemoteModal">
+            <div class="o_ais_whatsapp_modal" t-on-click.stop="">
+                <div class="o_ais_whatsapp_modal_header">
+                    <strong t-esc="'Conectar a un equipo' + (state.remoteCompany ? ' de ' + state.remoteCompany : '')" />
+                    <button type="button" class="o_ais_whatsapp_btn_outline" t-on-click="closeRemoteModal">×</button>
+                </div>
+                <div t-if="state.remoteLoading" class="o_ais_whatsapp_muted">Consultando los equipos…</div>
+                <div t-if="state.remoteError" class="o_ais_whatsapp_error" t-esc="state.remoteError" />
+                <t t-if="!state.remoteLoading and !state.remoteError or state.remoteDevices.length">
+                    <div t-if="!state.remoteLoading and !state.remoteDevices.length" class="o_ais_whatsapp_muted">
+                        La empresa no tiene equipos instalados todavía.
+                    </div>
+                    <div t-foreach="state.remoteDevices" t-as="device" t-key="device.node_id" class="o_ais_whatsapp_remote_device">
+                        <div>
+                            <strong t-esc="device.name" />
+                            <div class="o_ais_whatsapp_muted" t-esc="(device.online ? 'Encendido' : 'Apagado o sin conexión') + (device.os ? ' · ' + device.os : '')" />
+                        </div>
+                        <button type="button" class="o_ais_whatsapp_btn_primary" t-on-click="() => this.connectRemote(device)" t-att-disabled="!device.online or state.remoteConnecting">
+                            <t t-if="state.remoteConnecting === device.node_id">Abriendo…</t>
+                            <t t-else="">Conectar</t>
+                        </button>
+                    </div>
+                    <div class="o_ais_whatsapp_muted">Al conectar, la PC del cliente le va a pedir permiso. La sesión queda registrada en esta conversación.</div>
+                </t>
+                <t t-if="state.remoteSessions.length">
+                    <strong>Sesiones anteriores</strong>
+                    <div t-foreach="state.remoteSessions" t-as="session" t-key="session.id" class="o_ais_whatsapp_muted"
+                        t-esc="formatSessionDate(session.requested_at) + ' · ' + (session.operator || 'sin persona') + ' · ' + session.device + (session.ended_at ? ' · conectado ' + formatSeconds(session.connected_seconds) + ', activo ' + formatSeconds(session.active_seconds) : ' · en curso o sin cerrar')" />
+                </t>
             </div>
         </div>
 

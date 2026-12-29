@@ -48,14 +48,21 @@ def _request(env, method, path, json_body=None, params=None, timeout=TIMEOUT, da
 
     if response.status_code == 401:
         raise UserError(_("La clave de la API configurada es inválida."))
-    if response.status_code == 404:
+    if response.status_code == 404 and not path.startswith("/api/remote"):
         raise UserError(_("No se encontró la conversación en el servicio."))
-    if response.status_code == 403:
+    if response.status_code == 403 and not path.startswith("/api/remote"):
         try:
             detail = response.json().get("error")
         except ValueError:
             detail = None
         raise UserError(detail or _("No tenés permiso para hacer esto con la conversación."))
+    if path.startswith("/api/remote") and response.status_code >= 400:
+        # El acceso remoto responde con el motivo en `error` (equipo apagado, empresa sin equipos, etc.).
+        try:
+            detail = response.json().get("error")
+        except ValueError:
+            detail = None
+        raise UserError(detail or _("El acceso remoto devolvió un error (%s).") % response.status_code)
     if response.status_code >= 400:
         raise UserError(
             _("El servicio de WhatsApp devolvió un error (%(code)s): %(detail)s")
@@ -251,3 +258,20 @@ def start_conversation(
     if helpdesk_ticket_id:
         body["helpdesk_ticket_id"] = helpdesk_ticket_id
     return _request(env, "POST", "/api/conversations/start", json_body=body)
+
+
+# --- Acceso remoto (servicio v1.42.0 o posterior) ---
+def remote_devices(env, remote_id):
+    """Equipos de la empresa de la conversación: {"company", "devices": [{node_id, name, online, os}]}."""
+    return _request(env, "GET", "/api/remote/devices", params={"conversation_id": remote_id})
+
+
+def remote_connect(env, remote_id, node_id):
+    """Pide el enlace de un solo uso que abre el escritorio del equipo: {"url", "session"}."""
+    body = {**_actor(env), "conversation_id": remote_id, "node_id": node_id}
+    return _request(env, "POST", "/api/remote/connect", json_body=body)
+
+
+def remote_sessions(env, remote_id):
+    """Sesiones ya hechas desde esa conversación (persona, equipo, tiempo conectado y activo)."""
+    return _request(env, "GET", "/api/remote/sessions", params={"conversation_id": remote_id}).get("sessions", [])
