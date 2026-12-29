@@ -5,6 +5,26 @@
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_partner_form" />
         <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+                    name="action_remote_connect"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="fa-desktop"
+                    string="Conectar"
+                    help="Equipos de la empresa para conectarse por acceso remoto. La PC del cliente pide permiso."
+                    attrs="{'invisible': [('is_company', '=', False), ('parent_id', '=', False)]}"
+                />
+                <button
+                    name="action_remote_sessions"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="fa-history"
+                    string="Sesiones remotas"
+                    help="Sesiones de acceso remoto de la empresa: quién, cuándo, cuánto y desde qué conversación."
+                    attrs="{'invisible': [('is_company', '=', False), ('parent_id', '=', False)]}"
+                />
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Mesa de ayuda" name="ais_helpdesk" attrs="{'invisible': [('is_company', '=', False)]}">
                     <group>

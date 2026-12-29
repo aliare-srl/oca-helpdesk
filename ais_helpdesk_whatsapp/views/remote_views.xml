@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Conectar a un equipo del cliente (desde su ficha) -->
+    <record id="remote_access_wizard_view_form" model="ir.ui.view">
+        <field name="name">ais.remote.access.wizard.view.form</field>
+        <field name="model">ais.remote.access.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Conectar a un equipo" create="false" edit="false">
+                <p>
+                    Al conectar, la PC del cliente le va a pedir permiso. La sesión queda registrada en
+                    <strong>Sesiones remotas</strong> de la empresa.
+                </p>
+                <field name="partner_id" invisible="1" />
+                <field name="device_ids" nolabel="1">
+                    <tree create="false" edit="false" delete="false">
+                        <field name="name" />
+                        <field name="os" />
+                        <field name="online" widget="boolean" />
+                        <button
+                            name="action_connect"
+                            type="object"
+                            string="Conectar"
+                            class="btn-primary"
+                            attrs="{'invisible': [('online', '=', False)]}"
+                        />
+                    </tree>
+                </field>
+                <div class="text-muted" attrs="{'invisible': [('device_ids', '!=', [])]}">
+                    La empresa no tiene equipos instalados todavía.
+                </div>
+                <footer>
+                    <button string="Cerrar" class="btn-secondary" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Informe de sesiones -->
+    <record id="remote_session_line_view_tree" model="ir.ui.view">
+        <field name="name">ais.remote.session.line.view.tree</field>
+        <field name="model">ais.remote.session.line</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" delete="false">
+                <field name="requested_at" />
+                <field name="ended_at" />
+                <field name="partner_id" />
+                <field name="operator" />
+                <field name="device" />
+                <field name="connected_display" />
+                <field name="active_display" />
+                <field name="actions" optional="show" />
+                <field name="mouse" optional="hide" />
+                <field name="keyboard" optional="hide" />
+                <field name="conversation_id" optional="show" />
+                <field name="contact" optional="show" />
+                <field name="ticket_id" optional="show" />
+                <field name="connected_seconds" optional="hide" />
+                <field name="active_seconds" optional="hide" />
+                <button
+                    name="action_open_conversation"
+                    type="object"
+                    string="Abrir conversación"
+                    icon="fa-comments"
+                    attrs="{'invisible': [('conversation_id', '=', 0)]}"
+                />
+            </tree>
+        </field>
+    </record>
+
+    <record id="remote_session_line_view_search" model="ir.ui.view">
+        <field name="name">ais.remote.session.line.view.search</field>
+        <field name="model">ais.remote.session.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="company" />
+                <field name="operator" />
+                <field name="device" />
+                <field name="contact" />
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company'}" />
+                    <filter name="group_operator" string="Operador" context="{'group_by': 'operator'}" />
+                    <filter name="group_device" string="Equipo" context="{'group_by': 'device'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Informe general (Informes) -->
+    <record id="remote_session_report_wizard_view_form" model="ir.ui.view">
+        <field name="name">ais.remote.session.report.wizard.view.form</field>
+        <field name="model">ais.remote.session.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Sesiones de acceso remoto">
+                <p>Todas las sesiones de acceso remoto. Dejá vacío lo que no quieras filtrar.</p>
+                <group>
+                    <group>
+                        <field name="date_from" />
+                        <field name="date_to" />
+                    </group>
+                    <group>
+                        <field name="partner_id" options="{'no_create': True}" />
+                        <field name="user_id" options="{'no_create': True}" />
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_open" type="object" string="Ver informe" class="btn-primary" />
+                    <button string="Cancelar" class="btn-secondary" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="remote_session_report_wizard_action" model="ir.actions.act_window">
+        <field name="name">Sesiones de acceso remoto</field>
+        <field name="res_model">ais.remote.session.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem
+        id="remote_session_report_menu"
+        name="Sesiones remotas"
+        parent="helpdesk_mgmt.helpdesk_ticket_reporting_menu"
+        action="remote_session_report_wizard_action"
+        sequence="20"
+        groups="helpdesk_mgmt.group_helpdesk_user"
+    />
+</odoo>
