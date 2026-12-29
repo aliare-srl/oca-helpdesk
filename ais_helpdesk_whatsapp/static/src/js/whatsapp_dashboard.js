@@ -1464,7 +1464,7 @@ export class WhatsappDashboard extends Component {
             this.state.remoteDevices = result.devices || [];
             this.state.remoteSessions = result.sessions || [];
         } catch (error) {
-            this.state.remoteError = error.message || "No se pudo consultar el acceso remoto.";
+            this.state.remoteError = (error.data && error.data.message) || error.message || "No se pudo consultar el acceso remoto.";
         } finally {
             this.state.remoteLoading = false;
         }
@@ -1496,7 +1496,7 @@ export class WhatsappDashboard extends Component {
             if (tab) {
                 tab.close();
             }
-            this.state.remoteError = error.message || "No se pudo abrir la conexión.";
+            this.state.remoteError = (error.data && error.data.message) || error.message || "No se pudo abrir la conexión.";
         } finally {
             this.state.remoteConnecting = "";
         }
