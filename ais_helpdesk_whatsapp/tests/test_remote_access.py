@@ -93,20 +93,16 @@ class TestRemoteAccess(TransactionCase):
         action = line.action_open_conversation()
         self.assertEqual((action["type"], action["tag"], action["params"]), ("ir.actions.client", "ais_whatsapp_dashboard", {"conversation_id": 315}))
 
-    def test_informe_general_pasa_los_filtros(self):
-        operator = self.env["res.users"].browse(self.env.uid)
-        wizard = self.env["ais.remote.session.report.wizard"].create(
-            {"date_from": date(2026, 12, 1), "date_to": date(2026, 12, 31), "partner_id": self.company.id, "user_id": operator.id}
-        )
-        with mock.patch(f"{AGENT}.remote_sessions_report", return_value=[]) as report:
-            wizard.action_open()
-        self.assertEqual(
-            report.call_args.kwargs,
-            {"company_id": self.company.id, "operator_id": operator.id, "date_from": "2026-12-01", "date_to": "2026-12-31"},
-        )
+    def test_el_informe_general_abre_directo_con_todas_las_sesiones(self):
+        other = dict(self.session, id=2, company="Otra", company_id=0, device="OFICINA")
+        with mock.patch(f"{AGENT}.remote_sessions_report", return_value=[self.session, other]) as report:
+            action = self.env["ais.remote.session.line"].action_open_all()
+        self.assertEqual(report.call_args.kwargs, {})
+        self.assertEqual((action["type"], action["res_model"], action["view_mode"]), ("ir.actions.act_window", "ais.remote.session.line", "tree"))
+        self.assertEqual(self.env["ais.remote.session.line"].search_count(action["domain"]), 2)
 
-    def test_informe_general_sin_filtros(self):
-        wizard = self.env["ais.remote.session.report.wizard"].create({})
-        with mock.patch(f"{AGENT}.remote_sessions_report", return_value=[]) as report:
-            wizard.action_open()
-        self.assertEqual(report.call_args.kwargs, {"company_id": None, "operator_id": None, "date_from": None, "date_to": None})
+    def test_la_fecha_es_la_del_dia_en_argentina(self):
+        data = dict(self.session, requested_at="2026-12-30T01:30:00+00:00")  # 22:30 del 29 en Argentina
+        with mock.patch(f"{AGENT}.remote_sessions_report", return_value=[data]):
+            line = self.env["ais.remote.session.line"].search(self.company.action_remote_sessions()["domain"])
+        self.assertEqual(str(line.session_date), "2026-12-29")
