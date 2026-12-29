@@ -245,6 +245,19 @@ class WhatsappDashboardController(http.Controller):
         _check_access()
         return agent_client.verify_contact(request.env, remote_id, company_id=company_id, nombre=nombre)
 
+    @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/remote/devices", type="json", auth="user")
+    def remote_devices(self, remote_id):
+        """Equipos de la empresa del cliente para conectarse (acceso remoto) y las sesiones ya hechas."""
+        _check_access()
+        result = agent_client.remote_devices(request.env, remote_id)
+        result["sessions"] = agent_client.remote_sessions(request.env, remote_id)
+        return result
+
+    @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/remote/connect", type="json", auth="user")
+    def remote_connect(self, remote_id, node_id):
+        _check_access()
+        return agent_client.remote_connect(request.env, remote_id, node_id)
+
     @http.route("/ais_helpdesk_whatsapp/companies", type="json", auth="user")
     def companies(self):
         """Empresas de Odoo (las del servicio) para elegir a cuál pertenece quien escribe."""
