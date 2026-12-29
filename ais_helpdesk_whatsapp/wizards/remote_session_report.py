@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 
 from odoo.addons.ais_helpdesk_whatsapp.services import agent_client
 
@@ -33,6 +33,7 @@ class RemoteSessionLine(models.TransientModel):
     _order = "requested_at desc, id desc"
 
     requested_at = fields.Datetime(string="Inicio (pedido)")
+    session_date = fields.Date(string="Fecha", help="Día del pedido, en la hora de Argentina.")
     ended_at = fields.Datetime(string="Fin")
     partner_id = fields.Many2one("res.partner", string="Empresa")
     company = fields.Char(string="Empresa (nombre)")
@@ -61,8 +62,10 @@ class RemoteSessionLine(models.TransientModel):
     def _values_from_service(self, data):
         ticket = self.env["helpdesk.ticket"].browse(data.get("ticket_id") or 0).exists()
         partner = self.env["res.partner"].browse(data.get("company_id") or 0).exists()
+        requested_at = _to_naive_utc(data.get("requested_at"))
         return {
-            "requested_at": _to_naive_utc(data.get("requested_at")),
+            "requested_at": requested_at,
+            "session_date": fields.Datetime.context_timestamp(self.with_context(tz="America/Argentina/Buenos_Aires"), requested_at).date() if requested_at else False,
             "ended_at": _to_naive_utc(data.get("ended_at")),
             "partner_id": partner.id or False,
             "company": data.get("company") or "",
@@ -80,6 +83,11 @@ class RemoteSessionLine(models.TransientModel):
             "ticket_id": ticket.id or False,
         }
 
+    @api.model
+    def action_open_all(self):
+        """Menú Informes → Sesiones remotas: abre directo la lista con todas las sesiones (las 1000 más nuevas)."""
+        return self._open_report(_("Sesiones remotas"))
+
     def _open_report(self, name, **filters):
         """Trae las sesiones del servicio y abre la lista del informe (se puede ordenar, filtrar y exportar)."""
         sessions = agent_client.remote_sessions_report(self.env, **filters)
@@ -92,27 +100,6 @@ class RemoteSessionLine(models.TransientModel):
             "views": [(self.env.ref("ais_helpdesk_whatsapp.remote_session_line_view_tree").id, "tree")],
             "search_view_id": self.env.ref("ais_helpdesk_whatsapp.remote_session_line_view_search").id,
             "domain": [("id", "in", lines.ids)],
+            "limit": 200,
             "target": "current",
         }
-
-
-class RemoteSessionReportWizard(models.TransientModel):
-    """Filtros del informe general de sesiones de acceso remoto."""
-
-    _name = "ais.remote.session.report.wizard"
-    _description = "Informe de sesiones de acceso remoto"
-
-    date_from = fields.Date(string="Desde")
-    date_to = fields.Date(string="Hasta")
-    partner_id = fields.Many2one("res.partner", string="Empresa", domain=[("is_company", "=", True)])
-    user_id = fields.Many2one("res.users", string="Operador")
-
-    def action_open(self):
-        self.ensure_one()
-        return self.env["ais.remote.session.line"]._open_report(
-            _("Sesiones de acceso remoto"),
-            company_id=self.partner_id.id or None,
-            operator_id=self.user_id.id or None,
-            date_from=self.date_from.isoformat() if self.date_from else None,
-            date_to=self.date_to.isoformat() if self.date_to else None,
-        )

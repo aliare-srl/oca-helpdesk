@@ -42,6 +42,7 @@
         <field name="arch" type="xml">
             <tree create="false" edit="false" delete="false">
                 <field name="requested_at" />
+                <field name="session_date" invisible="1" />
                 <field name="ended_at" />
                 <field name="partner_id" />
                 <field name="operator" />
@@ -71,57 +72,59 @@
         <field name="name">ais.remote.session.line.view.search</field>
         <field name="model">ais.remote.session.line</field>
         <field name="arch" type="xml">
-            <search>
-                <field name="company" />
+            <search string="Sesiones remotas">
+                <field name="company" string="Empresa" filter_domain="['|', ('company', 'ilike', self), ('partner_id', 'ilike', self)]" />
                 <field name="operator" />
                 <field name="device" />
                 <field name="contact" />
+                <field name="conversation_id" />
+                <field name="ticket_id" />
+                <filter name="today" string="Hoy" domain="[('session_date', '=', context_today().strftime('%Y-%m-%d'))]" />
+                <filter
+                    name="this_week"
+                    string="Esta semana"
+                    domain="[('session_date', '&gt;=', (context_today() - datetime.timedelta(days=context_today().weekday())).strftime('%Y-%m-%d'))]"
+                />
+                <filter name="this_month" string="Este mes" domain="[('session_date', '&gt;=', context_today().strftime('%Y-%m-01'))]" />
+                <filter
+                    name="last_month"
+                    string="Mes pasado"
+                    domain="[('session_date', '&gt;=', (context_today().replace(day=1) - datetime.timedelta(days=1)).strftime('%Y-%m-01')), ('session_date', '&lt;', context_today().strftime('%Y-%m-01'))]"
+                />
+                <separator />
+                <filter name="with_conversation" string="Desde una conversación" domain="[('conversation_id', '!=', 0)]" />
+                <filter name="without_conversation" string="Desde la ficha" domain="[('conversation_id', '=', 0)]" />
+                <filter name="with_ticket" string="Con ticket" domain="[('ticket_id', '!=', False)]" />
+                <separator />
+                <filter name="not_ended" string="Sin fin registrado" domain="[('ended_at', '=', False)]" />
                 <group expand="0" string="Agrupar por">
                     <filter name="group_company" string="Empresa" context="{'group_by': 'company'}" />
                     <filter name="group_operator" string="Operador" context="{'group_by': 'operator'}" />
                     <filter name="group_device" string="Equipo" context="{'group_by': 'device'}" />
+                    <filter name="group_contact" string="Contacto" context="{'group_by': 'contact'}" />
+                    <filter name="group_ticket" string="Ticket" context="{'group_by': 'ticket_id'}" />
+                    <separator />
+                    <filter name="group_day" string="Día" context="{'group_by': 'session_date:day'}" />
+                    <filter name="group_week" string="Semana" context="{'group_by': 'session_date:week'}" />
+                    <filter name="group_month" string="Mes" context="{'group_by': 'session_date:month'}" />
                 </group>
             </search>
         </field>
     </record>
 
-    <!-- Informe general (Informes) -->
-    <record id="remote_session_report_wizard_view_form" model="ir.ui.view">
-        <field name="name">ais.remote.session.report.wizard.view.form</field>
-        <field name="model">ais.remote.session.report.wizard</field>
-        <field name="arch" type="xml">
-            <form string="Sesiones de acceso remoto">
-                <p>Todas las sesiones de acceso remoto. Dejá vacío lo que no quieras filtrar.</p>
-                <group>
-                    <group>
-                        <field name="date_from" />
-                        <field name="date_to" />
-                    </group>
-                    <group>
-                        <field name="partner_id" options="{'no_create': True}" />
-                        <field name="user_id" options="{'no_create': True}" />
-                    </group>
-                </group>
-                <footer>
-                    <button name="action_open" type="object" string="Ver informe" class="btn-primary" />
-                    <button string="Cancelar" class="btn-secondary" special="cancel" />
-                </footer>
-            </form>
-        </field>
-    </record>
-
-    <record id="remote_session_report_wizard_action" model="ir.actions.act_window">
+    <!-- Informe general (Informes): abre directo la lista -->
+    <record id="remote_session_report_action" model="ir.actions.server">
         <field name="name">Sesiones de acceso remoto</field>
-        <field name="res_model">ais.remote.session.report.wizard</field>
-        <field name="view_mode">form</field>
-        <field name="target">new</field>
+        <field name="model_id" ref="model_ais_remote_session_line" />
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_all()</field>
     </record>
 
     <menuitem
         id="remote_session_report_menu"
         name="Sesiones remotas"
         parent="helpdesk_mgmt.helpdesk_ticket_reporting_menu"
-        action="remote_session_report_wizard_action"
+        action="remote_session_report_action"
         sequence="20"
         groups="helpdesk_mgmt.group_helpdesk_user"
     />
