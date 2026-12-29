@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytz
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 
 TZ_NAME = "America/Argentina/Buenos_Aires"
 ODOO_VERSIONS = [(f"{v}.0", f"{v}.0") for v in range(11, 20)]
@@ -67,3 +67,26 @@ class ResPartner(models.Model):
             partner.ais_tickets_used_month = used
             limit = partner.ais_tickets_per_month
             partner.ais_tickets_summary = f"{used} de {limit}" if limit > 0 else f"{used} (ilimitado)"
+
+    def action_remote_connect(self):
+        """Equipos de la empresa (o de la empresa de este contacto) para conectarse por acceso remoto."""
+        self.ensure_one()
+        company = self.commercial_partner_id
+        wizard = self.env["ais.remote.access.wizard"].create({"partner_id": company.id})
+        wizard._load()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Conectar a un equipo de %s") % company.name,
+            "res_model": "ais.remote.access.wizard",
+            "res_id": wizard.id,
+            "view_mode": "form",
+            "target": "new",
+        }
+
+    def action_remote_sessions(self):
+        """Informe de las sesiones de acceso remoto de la empresa (o de la empresa de este contacto)."""
+        self.ensure_one()
+        company = self.commercial_partner_id
+        return self.env["ais.remote.session.line"]._open_report(
+            _("Sesiones remotas de %s") % company.name, company_id=company.id
+        )

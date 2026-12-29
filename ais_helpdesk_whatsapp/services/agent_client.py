@@ -260,18 +260,33 @@ def start_conversation(
     return _request(env, "POST", "/api/conversations/start", json_body=body)
 
 
-# --- Acceso remoto (servicio v1.42.0 o posterior) ---
-def remote_devices(env, remote_id):
-    """Equipos de la empresa de la conversación: {"company", "devices": [{node_id, name, online, os}]}."""
-    return _request(env, "GET", "/api/remote/devices", params={"conversation_id": remote_id})
+# --- Acceso remoto (servicio v1.42.0 o posterior; por empresa e informe general, v1.44.0) ---
+def remote_devices(env, remote_id=None, company_id=None):
+    """Equipos de la empresa de la conversación (o de la empresa `company_id` de Odoo, desde su ficha):
+    {"company", "devices": [{node_id, name, online, os}]}."""
+    params = {"conversation_id": remote_id} if remote_id else {"company_id": company_id}
+    return _request(env, "GET", "/api/remote/devices", params=params)
 
 
-def remote_connect(env, remote_id, node_id):
+def remote_connect(env, remote_id=None, node_id=None, company_id=None):
     """Pide el enlace de un solo uso que abre el escritorio del equipo: {"url", "session"}."""
-    body = {**_actor(env), "conversation_id": remote_id, "node_id": node_id}
+    body = {**_actor(env), "node_id": node_id}
+    if remote_id:
+        body["conversation_id"] = remote_id
+    else:
+        body["company_id"] = company_id
     return _request(env, "POST", "/api/remote/connect", json_body=body)
 
 
 def remote_sessions(env, remote_id):
     """Sesiones ya hechas desde esa conversación (persona, equipo, tiempo conectado y activo)."""
     return _request(env, "GET", "/api/remote/sessions", params={"conversation_id": remote_id}).get("sessions", [])
+
+
+def remote_sessions_report(env, company_id=None, operator_id=None, date_from=None, date_to=None, limit=1000):
+    """Informe de sesiones (todas las que cumplan los filtros), de la más nueva a la más vieja."""
+    params = {"limit": limit}
+    for key, value in (("company_id", company_id), ("operator_id", operator_id), ("date_from", date_from), ("date_to", date_to)):
+        if value:
+            params[key] = value
+    return _request(env, "GET", "/api/remote/sessions", params=params).get("sessions", [])
