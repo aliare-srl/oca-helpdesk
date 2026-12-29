@@ -9,7 +9,7 @@ def _to_naive_utc(value):
     """Fecha ISO del servicio (con zona) -> datetime sin zona en UTC, como las guarda Odoo."""
     if not value:
         return False
-    parsed = datetime.fromisoformat(value)
+    parsed = datetime.fromisoformat(value).replace(microsecond=0)
     if parsed.tzinfo:
         parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
     return parsed
