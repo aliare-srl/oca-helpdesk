@@ -45,6 +45,9 @@ def _reassign_ticket(ticket_id, user_id):
         _logger.exception("No se pudo reasignar el ticket %s al usuario %s", ticket_id, user_id)
 
 
+REMOTE_SESSIONS_SHOWN = 5  # sesiones anteriores que muestra la ventana Conectar
+
+
 def _link_ticket_conversation(ticket_id, remote_id):
     """El ticket abre la conversación más reciente (un ticket puede tener varias a lo largo del tiempo)."""
     if not ticket_id:
@@ -250,7 +253,9 @@ class WhatsappDashboardController(http.Controller):
         """Equipos de la empresa del cliente para conectarse (acceso remoto) y las sesiones ya hechas."""
         _check_access()
         result = agent_client.remote_devices(request.env, remote_id)
-        result["sessions"] = agent_client.remote_sessions(request.env, remote_id)
+        sessions = agent_client.remote_sessions(request.env, remote_id)
+        # Solo las 5 más recientes: la lista completa está en el informe de Sesiones remotas.
+        result["sessions"] = sorted(sessions, key=lambda s: s.get("requested_at") or "", reverse=True)[:REMOTE_SESSIONS_SHOWN]
         return result
 
     @http.route("/ais_helpdesk_whatsapp/conversations/<int:remote_id>/remote/connect", type="json", auth="user")

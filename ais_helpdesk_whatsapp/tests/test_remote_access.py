@@ -61,6 +61,42 @@ class TestRemoteAccess(TransactionCase):
         self.assertEqual(connect.call_args.kwargs, {"node_id": "node//A", "company_id": self.company.id})
         self.assertEqual((action["type"], action["url"], action["target"]), ("ir.actions.act_url", "https://acceso.example.com/x", "new"))
 
+    def test_la_ficha_muestra_la_observacion_del_equipo(self):
+        devices = {"devices": [{"node_id": "node//A", "name": "CAJA-1", "online": True, "os": "", "note": "Caja principal"}]}
+        with mock.patch(f"{AGENT}.remote_devices", return_value=devices):
+            action = self.company.action_remote_connect()
+        self.assertEqual(self.env["ais.remote.access.wizard"].browse(action["res_id"]).device_ids.note, "Caja principal")
+
+    # --- Equipos remotos (Configuración) ---
+    def test_equipos_remotos_lista_todas_las_empresas(self):
+        inventory = [
+            {"company": "CNQ Viandas", "company_id": self.company.id, "node_id": "node//A", "name": "CAJA-1", "online": True, "os": "Windows 11", "note": "Caja principal"},
+            {"company": "Albor", "company_id": 999999, "node_id": "node//B", "name": "OFI", "online": False, "os": "", "note": ""},
+        ]
+        with mock.patch(f"{AGENT}.remote_inventory", return_value=inventory):
+            action = self.env["ais.remote.device.line"].action_open_all()
+        lines = self.env["ais.remote.device.line"].search(action["domain"])
+        self.assertEqual(lines.mapped("name"), ["OFI", "CAJA-1"])
+        caja = lines.filtered(lambda l: l.name == "CAJA-1")
+        self.assertEqual((caja.partner_id, caja.note, caja.online), (self.company, "Caja principal", True))
+        self.assertFalse(lines.filtered(lambda l: l.name == "OFI").partner_id)  # empresa que ya no existe en Odoo
+
+    def test_editar_la_observacion_la_guarda_en_el_servicio(self):
+        line = self.env["ais.remote.device.line"].create({"company": "CNQ", "name": "CAJA-1", "node_id": "node//A"})
+        with mock.patch(f"{AGENT}.remote_set_note", return_value={"note": "Caja principal"}) as save:
+            line.write({"note": "  Caja principal "})
+        self.assertEqual(save.call_args.args[1:], ("node//A", "Caja principal"))
+        self.assertEqual(line.note, "Caja principal")
+
+    def test_si_el_servicio_no_la_acepta_no_cambia(self):
+        from odoo.exceptions import UserError
+
+        line = self.env["ais.remote.device.line"].create({"company": "CNQ", "name": "CAJA-1", "node_id": "node//A", "note": "vieja"})
+        with mock.patch(f"{AGENT}.remote_set_note", side_effect=UserError("Tu usuario no tiene acceso remoto habilitado.")):
+            with self.assertRaises(UserError):
+                line.write({"note": "nueva"})
+        self.assertEqual(line.note, "vieja")
+
     # --- Informe ---
     def test_informe_de_la_empresa_trae_todos_los_datos(self):
         with mock.patch(f"{AGENT}.remote_sessions_report", return_value=[self.session]) as report:

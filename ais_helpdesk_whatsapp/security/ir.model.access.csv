@@ -8,3 +8,4 @@ access_ais_whatsapp_start_wizard,ais.whatsapp.start.wizard,model_ais_whatsapp_st
 access_ais_remote_access_wizard,ais.remote.access.wizard,model_ais_remote_access_wizard,base.group_user,1,1,1,1
 access_ais_remote_access_device,ais.remote.access.device,model_ais_remote_access_device,base.group_user,1,1,1,1
 access_ais_remote_session_line,ais.remote.session.line,model_ais_remote_session_line,base.group_user,1,1,1,1
+access_ais_remote_device_line,ais.remote.device.line,model_ais_remote_device_line,base.group_user,1,1,1,1
