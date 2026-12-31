@@ -534,6 +534,7 @@
                         <div>
                             <strong t-esc="device.name" />
                             <div class="o_ais_whatsapp_muted" t-esc="(device.online ? 'Encendido' : 'Apagado o sin conexión') + (device.os ? ' · ' + device.os : '')" />
+                            <div t-if="device.note" t-esc="device.note" />
                         </div>
                         <button type="button" class="o_ais_whatsapp_btn_primary" t-on-click="() => this.connectRemote(device)" t-att-disabled="!device.online or state.remoteConnecting">
                             <t t-if="state.remoteConnecting === device.node_id">Abriendo…</t>
@@ -543,7 +544,7 @@
                     <div class="o_ais_whatsapp_muted">Al conectar, la PC del cliente le va a pedir permiso. La sesión queda registrada en esta conversación.</div>
                 </t>
                 <t t-if="state.remoteSessions.length">
-                    <strong>Sesiones anteriores</strong>
+                    <strong>Últimas sesiones</strong>
                     <div t-foreach="state.remoteSessions" t-as="session" t-key="session.id" class="o_ais_whatsapp_muted"
                         t-esc="formatSessionDate(session.requested_at) + ' · ' + (session.operator || 'sin persona') + ' · ' + session.device + (session.ended_at ? ' · conectado ' + formatSeconds(session.connected_seconds) + ', activo ' + formatSeconds(session.active_seconds) : ' · en curso o sin cerrar')" />
                 </t>

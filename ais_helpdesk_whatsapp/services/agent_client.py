@@ -263,9 +263,19 @@ def start_conversation(
 # --- Acceso remoto (servicio v1.42.0 o posterior; por empresa e informe general, v1.44.0) ---
 def remote_devices(env, remote_id=None, company_id=None):
     """Equipos de la empresa de la conversación (o de la empresa `company_id` de Odoo, desde su ficha):
-    {"company", "devices": [{node_id, name, online, os}]}."""
+    {"company", "devices": [{node_id, name, online, os, note}]}."""
     params = {"conversation_id": remote_id} if remote_id else {"company_id": company_id}
     return _request(env, "GET", "/api/remote/devices", params=params)
+
+
+def remote_inventory(env):
+    """Equipos de todas las empresas habilitadas, con su observación: [{company, company_id, node_id, name, online, os, note}]."""
+    return _request(env, "GET", "/api/remote/inventory").get("devices", [])
+
+
+def remote_set_note(env, node_id, note):
+    """Guarda la observación de un equipo (solo operadores habilitados); devuelve el equipo ya guardado."""
+    return _request(env, "POST", "/api/remote/devices/note", json_body={**_actor(env), "node_id": node_id, "note": note}).get("device", {})
 
 
 def remote_connect(env, remote_id=None, node_id=None, company_id=None):

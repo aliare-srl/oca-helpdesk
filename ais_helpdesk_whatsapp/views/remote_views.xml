@@ -16,6 +16,7 @@
                         <field name="name" />
                         <field name="os" />
                         <field name="online" widget="boolean" />
+                        <field name="note" />
                         <button
                             name="action_connect"
                             type="object"
@@ -127,5 +128,54 @@
         action="remote_session_report_action"
         sequence="20"
         groups="helpdesk_mgmt.group_helpdesk_user"
+    />
+
+    <!-- Equipos remotos (Configuración): la observación se edita en la fila -->
+    <record id="remote_device_line_view_tree" model="ir.ui.view">
+        <field name="name">ais.remote.device.line.view.tree</field>
+        <field name="model">ais.remote.device.line</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom" create="false" delete="false">
+                <field name="company" readonly="1" />
+                <field name="name" readonly="1" />
+                <field name="os" readonly="1" />
+                <field name="online" widget="boolean" readonly="1" />
+                <field name="note" />
+                <field name="node_id" invisible="1" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="remote_device_line_view_search" model="ir.ui.view">
+        <field name="name">ais.remote.device.line.view.search</field>
+        <field name="model">ais.remote.device.line</field>
+        <field name="arch" type="xml">
+            <search string="Equipos remotos">
+                <field name="company" string="Empresa" />
+                <field name="name" />
+                <field name="note" />
+                <filter name="online" string="Encendidos" domain="[('online', '=', True)]" />
+                <filter name="offline" string="Apagados o sin conexión" domain="[('online', '=', False)]" />
+                <filter name="without_note" string="Sin observaciones" domain="[('note', '=', False)]" />
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_company" string="Empresa" context="{'group_by': 'company'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="remote_device_line_action" model="ir.actions.server">
+        <field name="name">Equipos remotos</field>
+        <field name="model_id" ref="model_ais_remote_device_line" />
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_all()</field>
+    </record>
+
+    <menuitem
+        id="remote_device_line_menu"
+        name="Equipos remotos"
+        parent="helpdesk_mgmt.helpdesk_ticket_config_main_menu"
+        action="remote_device_line_action"
+        sequence="65"
     />
 </odoo>
